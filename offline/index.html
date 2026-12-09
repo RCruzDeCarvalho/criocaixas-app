@@ -284,7 +284,7 @@ dl.ficha dd{margin:0;word-break:break-word}
 <input type="file" id="fScan" accept="image/*" capture="environment" hidden>
 
 <script>
-var VERSAO="1.6";
+var VERSAO="offline 2026-12-09";
 var S={pin:"",d:null,v:{n:"home"},mode:"grid",mov:null,q:"",fT:"",incl:false,edit:{},hl:null,abrirCaixa:null};
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
@@ -1396,8 +1396,9 @@ function montaCenario(tot){
 /* Fitoclima (câmara de crescimento): aparece sempre. Tocar abre a porta; lá dentro, os frascos da experiência
    a decorrer ficam nos lugares da disposição de hoje (4 colunas; linhas A e B na prateleira de cima, etc.).
    Tocar num frasco levanta-o e abre a ficha; tocar num lugar vazio junta um frasco ali. */
-var FITO_PR=[1.35,1.05,.75,.45];
-function fitoPos(k){var r=Math.floor(k/4),c=k%4,sh=Math.floor(r/2);return sh>3?null:{x:-.225+c*.15,z:r%2?-.12:.12,y:FITO_PR[sh]+.005}}
+/* uma só prateleira: 4 colunas, linhas do fundo (A) para a frente */
+var FITO_Y=.62;
+function fitoPos(k){var r=Math.floor(k/4),c=k%4;return r>6?null:{x:-.225+c*.15,z:-.255+r*.085,y:FITO_Y+.006}}
 function fitoDia(ex){var L=exJ(ex,"layouts",[]);return Math.max(0,Math.min(Math.max(0,L.length-1),diaHoje(ex)))}
 function fitoclima3D(R,x){
   var branco=mat("#f2f4f5",{roughness:.5}),inox=mat("#cfd6db",{metalness:.6,roughness:.3});
@@ -1413,7 +1414,8 @@ function fitoclima3D(R,x){
   b=p(bloco(W,.32,D,branco));b.position.set(0,1.79,0);
   b=p(bloco(W,.3,D,branco));b.position.set(0,.15,0);
   var interior=bloco(W-2*t,H-.62,.005,mat("#e9f3e4",{emissive:new THREE.Color("#2c3a26"),roughness:.9}));interior.position.set(0,.3+(H-.62)/2,-D/2+t+.004);es.add(interior);
-  FITO_PR.forEach(function(y){var pr2=bloco(W-2*t,.01,D-.08,inox);pr2.position.set(0,y,-.02);es.add(pr2);var lz=new THREE.Mesh(new THREE.PlaneGeometry(.6,.03),new THREE.MeshBasicMaterial({color:0xfff8dc}));lz.rotation.x=Math.PI/2;lz.position.set(0,y+.285,.05);es.add(lz)});
+  var pr2=bloco(W-2*t,.012,D-.06,inox);pr2.position.set(0,FITO_Y,-.01);es.add(pr2);
+  [-.2,0,.2].forEach(function(z){var lz=new THREE.Mesh(new THREE.PlaneGeometry(.66,.03),new THREE.MeshBasicMaterial({color:0xfff8dc,side:THREE.DoubleSide}));lz.rotation.x=Math.PI/2;lz.position.set(0,1.6,z);es.add(lz)});
   /* porta de vidro presa à esquerda */
   var piv=new THREE.Group();piv.position.set(-W/2,0,D/2);es.add(piv);
   var mold=bloco(W,1.33,.03,mat("#dfe5e8"));mold.position.set(W/2,.3+1.33/2,.015);pick(mold,{t:"fitoporta"});piv.add(mold);
@@ -1425,16 +1427,18 @@ function fitoclima3D(R,x){
   if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=fitoDia(exA),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs),ocup={};
     lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0],ps=fitoPos(k);if(!f||!ps)return;ocup[k]=1;
       var bs=new THREE.Group();bs.position.set(ps.x,ps.y,ps.z);es.add(bs);var g=new THREE.Group();bs.add(g);pick(g,{t:"frasco",id:f.id,k:k});
-      var big=Number(f.vol||exA.volume)>=200,cor=cor3[f.trat||"—"];
-      var er=new THREE.Mesh(new THREE.CylinderGeometry(big?.016:.013,big?.055:.044,big?.13:.1,18),vidro);er.position.y=big?.065:.05;g.add(er);
-      var cu=new THREE.Mesh(new THREE.CylinderGeometry(big?.033:.027,big?.05:.04,big?.045:.035,18),mat(cor,{transparent:true,opacity:.85}));cu.position.y=big?.025:.02;g.add(cu);
-      var ro=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.02,10),mat("#f2f4f5"));ro.position.y=big?.14:.11;g.add(ro);
-      var et=new THREE.Mesh(new THREE.PlaneGeometry(.1,.035),new THREE.MeshBasicMaterial({map:texTxt([f.name],256,90,cor,tinta(cor),40),transparent:true}));et.position.set(0,big?.05:.04,big?.045:.036);et.rotation.x=-.25;g.add(et);
+      /* erlenmeyer de 250 mL (base 8,5 cm, 14 cm de altura) ou de 100 mL */
+      var big=Number(f.vol||exA.volume)>=200,cor=cor3[f.trat||"—"],rb=big?.0415:.032,hf=big?.14:.105;
+      var er=new THREE.Mesh(new THREE.CylinderGeometry(rb*.3,rb,hf*.8,18),vidro);er.position.y=hf*.4;g.add(er);
+      var pe=new THREE.Mesh(new THREE.CylinderGeometry(rb*.3,rb*.3,hf*.2,12),vidro);pe.position.y=hf*.9;g.add(pe);
+      var cu=new THREE.Mesh(new THREE.CylinderGeometry(rb*.62,rb*.97,hf*.3,18),mat(cor,{transparent:true,opacity:.88}));cu.position.y=hf*.15;g.add(cu);
+      var ro=new THREE.Mesh(new THREE.CylinderGeometry(rb*.36,rb*.36,.02,10),mat("#f2f4f5"));ro.position.y=hf+.008;g.add(ro);
+      var et=new THREE.Mesh(new THREE.PlaneGeometry(.075,.026),new THREE.MeshBasicMaterial({map:texTxt([f.name],256,90,cor,tinta(cor),40),transparent:true}));et.position.set(0,hf+.035,0);et.rotation.x=-1.0;g.add(et);
       T3.tubos["f:"+f.id]=g;g.userData.sobe=.08;if(S.selTubo==="f:"+f.id)g.position.y=.08});
     if(aberto)for(var k=0;k<Math.max(MAX_FRASCOS,lay.length);k++){if(ocup[k])continue;var ps=fitoPos(k);if(!ps)continue;
-      var an=new THREE.Mesh(new THREE.RingGeometry(.035,.045,24),new THREE.MeshBasicMaterial({color:0x8a98a4,side:THREE.DoubleSide}));an.rotation.x=-Math.PI/2;an.position.set(ps.x,ps.y+.007,ps.z);es.add(an);
-      var hit=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.12,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(ps.x,ps.y+.06,ps.z);pick(hit,{t:"fslot",k:k});es.add(hit)}
-  }else if(aberto)for(var k2=0;k2<MAX_FRASCOS;k2++){var ps2=fitoPos(k2);var h2=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.12,10),new THREE.MeshBasicMaterial({visible:false}));h2.position.set(ps2.x,ps2.y+.06,ps2.z);pick(h2,{t:"fslot",k:k2});es.add(h2)}
+      var an=new THREE.Mesh(new THREE.RingGeometry(.027,.034,24),new THREE.MeshBasicMaterial({color:0x8a98a4,side:THREE.DoubleSide}));an.rotation.x=-Math.PI/2;an.position.set(ps.x,ps.y+.007,ps.z);es.add(an);
+      var hit=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.12,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(ps.x,ps.y+.06,ps.z);pick(hit,{t:"fslot",k:k});es.add(hit)}
+  }else if(aberto)for(var k2=0;k2<MAX_FRASCOS;k2++){var ps2=fitoPos(k2);var h2=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.12,10),new THREE.MeshBasicMaterial({visible:false}));h2.position.set(ps2.x,ps2.y+.06,ps2.z);pick(h2,{t:"fslot",k:k2});es.add(h2)}
   var re=rotulo(["Fitoclima",exA?exA.name:"sem experiência"],.62);re.position.set(0,2.18,0);es.add(re);es.userData.rot=re;
 }
 /* ficha de um frasco no Fitoclima */
@@ -1579,7 +1583,7 @@ function mostra3D(){
   if(T3.fito){var FI=T3.fito;if(novo.fito){anima(650,function(k){FI.userData.abre(k)},tempo,ja||!!ant.fito);FI.userData.rot.visible=false}
     else if(ant.fito&&!ja){FI.userData.abre(1);anima(600,function(k){FI.userData.abre(1-k)},tempo)}}
   if(novo.fito&&T3.fito){var fp=T3.fito.position;$("#t3Grid").hidden=true;
-    enquadra(new THREE.Vector3(fp.x,1.0,fp.z+.05),new THREE.Vector3(.05,.3,1),1.05,1.55,ja);
+    enquadra(new THREE.Vector3(fp.x,FITO_Y+.05,fp.z),new THREE.Vector3(.03,1.15,1),.78,.72,ja);
     $("#t3c").innerHTML='<button data-go3="">Arcas em 3D</button>›<span>Fitoclima</span>';
     $("#t3tip").textContent=exAtiva()?"Toca num frasco para ver a ficha, ou num lugar vazio para pôr um frasco. Toca na porta para fechar.":"Não há experiência a decorrer. Toca num lugar para criar uma.";
     if(ja){T3.cam.position.copy(cam0);T3.ctl.target.copy(alvo0)}
