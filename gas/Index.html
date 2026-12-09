@@ -1376,13 +1376,36 @@ function montaCenario(tot){
     var rod=bloco(larg,.1,.015,mat(c.cena==="lab"?"#7d8c99":"#4b555c"));rod.position.set(0,.05,zp+.01);R.add(rod);
   }
   if(c.aparelhos)aparelhos(R,tot,c,zp);
+  fitoclima3D(R,tot/2+1.0);
   return c;
+}
+/* Fitoclima (câmara de crescimento): aparece sempre, com os frascos da experiência a decorrer */
+function fitoclima3D(R,x){
+  var branco=mat("#f2f4f5",{roughness:.5}),inox=mat("#cfd6db",{metalness:.6,roughness:.3});
+  var vidro=new THREE.MeshStandardMaterial({color:0xdff1ff,transparent:true,opacity:.35,roughness:.05,metalness:.1,depthWrite:false});
+  /* Fitoclima (câmara de crescimento) à direita da bancada, com os frascos da experiência a decorrer */
+  var es=new THREE.Group();es.position.set(x,0,-.15);R.add(es);pick(es,{t:"fito"});
+  var fc=fito(),eb=bloco(.85,1.95,.72,branco);eb.position.y=.975;es.add(eb);
+  var ej=bloco(.66,1.25,.01,vidro);ej.position.set(0,1.0,.365);es.add(ej);
+  var moldura=bloco(.7,1.29,.008,mat("#c9d2d8"));moldura.position.set(0,1.0,.358);es.add(moldura);
+  var interior=bloco(.66,1.25,.005,mat("#e9f3e4",{emissive:new THREE.Color("#33402c"),roughness:.9}));interior.position.set(0,1.0,-.3);es.add(interior);
+  var prY=[.45,.75,1.05,1.35];
+  prY.forEach(function(y){var pr2=bloco(.64,.01,.6,inox);pr2.position.set(0,y,0);es.add(pr2);var lz=new THREE.Mesh(new THREE.PlaneGeometry(.6,.03),new THREE.MeshBasicMaterial({color:0xfff8dc}));lz.rotation.x=Math.PI/2;lz.position.set(0,y+.29,.1);es.add(lz)});
+  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,.362);es.add(ed);
+  var exA=exAtiva();
+  if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=Math.max(0,Math.min(lays.length-1,diaHoje(exA))),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs);
+    lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0];if(!f)return;var r=Math.floor(k/4),cI=k%4,sh=Math.floor(r/2);if(sh>3)return;
+      var x=-.225+cI*.15,z=r%2?-.12:.12,y=prY[sh]+.005;var big=(f.vol||exA.volume)>=200;
+      var er=new THREE.Mesh(new THREE.CylinderGeometry(big?.016:.013,big?.055:.044,big?.13:.1,18),vidro);er.position.set(x,y+(big?.065:.05),z);es.add(er);
+      var cu=new THREE.Mesh(new THREE.CylinderGeometry(big?.033:.027,big?.05:.04,big?.045:.035,18),mat(cor3[f.trat||"—"],{transparent:true,opacity:.85}));cu.position.set(x,y+(big?.025:.02),z);es.add(cu);
+      var ro=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.02,10),mat("#f2f4f5"));ro.position.set(x,y+(big?.14:.11),z);es.add(ro)})}
+  var re=rotulo(["Fitoclima",exA?exA.name:"sem experiência"],.62);re.position.set(0,2.18,0);es.add(re);
 }
 /* aparelhos de laboratório só para compor a sala (ainda não fazem nada) */
 function aparelhos(R,tot,c,zp){
   var branco=mat("#f2f4f5",{roughness:.5}),cinza=mat("#aeb8c0",{metalness:.3,roughness:.4}),escuro=mat("#2d3740",{roughness:.6}),inox=mat("#cfd6db",{metalness:.6,roughness:.3});
   var vidro=new THREE.MeshStandardMaterial({color:0xdff1ff,transparent:true,opacity:.35,roughness:.05,metalness:.1,depthWrite:false});
-  var xd=tot/2+.6,xe=-tot/2-.6;
+  var xd=tot/2+1.65,xe=-tot/2-.6;
   /* bancada à direita */
   var bW=2.3,bx=xd+bW/2,bz=-.25;
   var tampo=bloco(bW,.04,.72,mat("#34414b",{roughness:.4}));tampo.position.set(bx,.92,bz);R.add(tampo);
@@ -1432,23 +1455,6 @@ function aparelhos(R,tot,c,zp){
   var vj=bloco(cw-.12,.55,.015,vidro);vj.position.set(0,1.45,.38);cp.add(vj);
   var lu=new THREE.Mesh(new THREE.PlaneGeometry(cw-.2,.06),new THREE.MeshBasicMaterial({color:0xeaf6ff}));lu.position.set(0,1.93,.395);cp.add(lu);
   var rc=rotulo(["Capela"],.5);rc.position.set(0,ch2+.18,0);cp.add(rc);
-  /* Fitoclima (câmara de crescimento) à direita da bancada, com os frascos da experiência a decorrer */
-  var es=new THREE.Group();es.position.set(bx+bW/2+.55,0,-.15);R.add(es);pick(es,{t:"fito"});
-  var fc=fito(),eb=bloco(.85,1.95,.72,branco);eb.position.y=.975;es.add(eb);
-  var ej=bloco(.66,1.25,.01,vidro);ej.position.set(0,1.0,.365);es.add(ej);
-  var moldura=bloco(.7,1.29,.008,mat("#c9d2d8"));moldura.position.set(0,1.0,.358);es.add(moldura);
-  var interior=bloco(.66,1.25,.005,mat("#e9f3e4",{emissive:new THREE.Color("#33402c"),roughness:.9}));interior.position.set(0,1.0,-.3);es.add(interior);
-  var prY=[.45,.75,1.05,1.35];
-  prY.forEach(function(y){var pr2=bloco(.64,.01,.6,inox);pr2.position.set(0,y,0);es.add(pr2);var lz=new THREE.Mesh(new THREE.PlaneGeometry(.6,.03),new THREE.MeshBasicMaterial({color:0xfff8dc}));lz.rotation.x=Math.PI/2;lz.position.set(0,y+.29,.1);es.add(lz)});
-  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,.362);es.add(ed);
-  var exA=exAtiva();
-  if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=Math.max(0,Math.min(lays.length-1,diaHoje(exA))),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs);
-    lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0];if(!f)return;var r=Math.floor(k/4),cI=k%4,sh=Math.floor(r/2);if(sh>3)return;
-      var x=-.225+cI*.15,z=r%2?-.12:.12,y=prY[sh]+.005;var big=(f.vol||exA.volume)>=200;
-      var er=new THREE.Mesh(new THREE.CylinderGeometry(big?.016:.013,big?.055:.044,big?.13:.1,18),vidro);er.position.set(x,y+(big?.065:.05),z);es.add(er);
-      var cu=new THREE.Mesh(new THREE.CylinderGeometry(big?.033:.027,big?.05:.04,big?.045:.035,18),mat(cor3[f.trat||"—"],{transparent:true,opacity:.85}));cu.position.set(x,y+(big?.025:.02),z);es.add(cu);
-      var ro=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.02,10),mat("#f2f4f5"));ro.position.set(x,y+(big?.14:.11),z);es.add(ro)})}
-  var re=rotulo(["Fitoclima",exA?exA.name:"sem experiência"],.62);re.position.set(0,2.18,0);es.add(re);
   /* prateleira na parede, por cima da bancada */
   if(c.cena==="lab"||c.cena==="sala"){
     var pr3=bloco(bW,.03,.25,mat("#dfe5e8"));pr3.position.set(bx,1.75,zp+.13);R.add(pr3);
@@ -1498,7 +1504,7 @@ function mostra3D(){
   var e=novo.eq&&T3.eqs[novo.eq],cx=novo.box&&cxDe(novo.box),t=tempo,dica;
   $("#t3Grid").hidden=!cx;
   if(!e){
-    enquadra(new THREE.Vector3(cfgC.aparelhos?.9:0,1,0),new THREE.Vector3(0,.42,1),tot+(cfgC.aparelhos?2.4:.4),2.6,ja,tempo?tempo-300:0);
+    enquadra(new THREE.Vector3(cfgC.aparelhos?.8:.55,1,0),new THREE.Vector3(0,.42,1),tot+(cfgC.aparelhos?2.6:1.7),2.6,ja,tempo?tempo-300:0);
     dica="Arrasta para rodar, aperta para aproximar. Toca numa arca para a abrir.";
   }else{
     var eq=eqDe(novo.eq),pe=e.position;
