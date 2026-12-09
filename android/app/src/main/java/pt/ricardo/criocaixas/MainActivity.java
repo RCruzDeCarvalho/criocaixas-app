@@ -22,7 +22,7 @@ import java.io.File;
 /** Criocaixas: abre a app web das caixas numa janela própria. */
 public class MainActivity extends Activity {
 
-    static final String ENDERECO = "https://rcruzdecarvalho.github.io/criocaixas-app/";
+    static final String ENDERECO = "https://rcruzdecarvalho.github.io/criocaixas-app/offline/";
 
     private WebView web;
     private ValueCallback<Uri[]> escolha;
