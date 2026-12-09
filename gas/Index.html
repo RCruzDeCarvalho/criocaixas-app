@@ -836,7 +836,7 @@ function vTres(){
   $("#t3Vista").onclick=function(){T3.key="";mostra3D()};
   carrega3D().then(function(){if(!$("#t3w"))return;inic3D();mostra3D()}).catch(function(e){var l=$("#t3w .t3load");if(l)l.textContent=e.message});
 }
-function voltar3D(){if(S.v.box)ir({n:"3d",eq:S.v.eq});else if(S.v.eq)ir({n:"3d"});else ir({n:"home"})}
+function voltar3D(){if(S.v.box)ir({n:"3d",eq:S.v.eq,gav:S.v.gav});else if(S.v.gav)ir({n:"3d",eq:S.v.eq});else if(S.v.eq)ir({n:"3d"});else ir({n:"home"})}
 function inic3D(){
   if(!T3.r){
     T3.r=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -929,17 +929,17 @@ function modeloArmario(e,g){
     if(!gv.n){arrumar(caixasDe(e.id).filter(function(c){return String(c.shelf)===String(s)}),Wi-.02,Di-.02,yb,ch).forEach(function(a){var m=caixaPeq(a.cx);m.position.set(a.x,a.y,a.z-t/2);g.add(m);T3.cx[a.cx.id]=m});continue}
     var lug=lugaresPrat(e,s),gw=Wi/gv.n,rh=ch-.02,racks=[];
     for(var r=1;r<=gv.n;r++){
-      var rk=new THREE.Group(),z0=-t/2;rk.position.set(-Wi/2+(r-.5)*gw,yb,z0);g.add(rk);racks[r]=rk;
+      var rk=new THREE.Group(),z0=-t/2;rk.position.set(-Wi/2+(r-.5)*gw,yb,z0);g.add(rk);racks[r]=rk;var gk=s+"-"+r;rk.userData.key=gk;T3.racks[e.id+"|"+gk]=rk;
       var aco=mat("#9aa8b4",{metalness:.45,roughness:.4});
-      var fu=bloco(gw-.008,.004,Di,aco);fu.position.y=.002;rk.add(fu);
-      [-1,1].forEach(function(sx){var la=bloco(.003,rh*.85,Di,new THREE.MeshStandardMaterial({color:0xaab6c0,metalness:.4,roughness:.4,transparent:true,opacity:.35}));la.position.set(sx*(gw/2-.006),rh*.425,0);rk.add(la)});
-      var fr=bloco(gw-.008,.022,.005,new THREE.MeshStandardMaterial({map:texTxt(["G"+r],160,40,"#7d8c99","#ffffff",30),roughness:.5}));fr.position.set(0,.011,Di/2);rk.add(fr);
-      var pg=bloco(gw*.45,.008,.016,mat("#5f6e7a",{metalness:.5}));pg.position.set(0,.026,Di/2+.006);rk.add(pg);
-      (function(rk,z0){rk.userData.sai=function(k){rk.position.z=z0+k*Di*.92}})(rk,z0);
+      var fu=pick(bloco(gw-.008,.004,Di,aco),{t:"gav",eq:e.id,key:gk});fu.position.y=.002;rk.add(fu);
+      [-1,1].forEach(function(sx){var la=bloco(.003,rh*.55,Di,new THREE.MeshStandardMaterial({color:0x8a9aa8,metalness:.4,roughness:.4,transparent:true,opacity:.22,depthWrite:false}));la.position.set(sx*(gw/2-.006),rh*.275,0);rk.add(la)});
+      var fr=bloco(gw-.008,.022,.005,new THREE.MeshStandardMaterial({map:texTxt(["G"+r],160,40,"#7d8c99","#ffffff",30),roughness:.5}));pick(fr,{t:"gav",eq:e.id,key:gk});fr.position.set(0,.011,Di/2);rk.add(fr);
+      var pg=bloco(gw*.45,.008,.016,mat("#5f6e7a",{metalness:.5}));pg.position.set(0,.026,Di/2+.006);pick(pg,{t:"gav",eq:e.id,key:gk});rk.add(pg);
+      (function(rk,z0){rk.userData.desl=Di*.92;rk.userData.sai=function(k){rk.position.z=z0+k*Di*.92}})(rk,z0);
     }
     caixasDe(e.id).filter(function(c){return String(c.shelf)===String(s)}).forEach(function(cx){var l=lug[cx.id];if(!l)return;
       var dm=dimsCx(cx),m=caixaPeq(cx),k=Math.min(1,(gw-.014)/dm.w,(Di/gv.d-.004)/dm.d,(rh/gv.h-.004)/dm.h);
-      m.scale.setScalar(k);m.position.set(0,.004+(l.h-1)*(rh/gv.h)+dm.h*k/2,Di/2-(l.d-.5)*Di/gv.d);racks[l.r].add(m);T3.cx[cx.id]=m;T3.rack[cx.id]=racks[l.r]});
+      m.scale.setScalar(k);m.position.set(0,.004+(l.h-1)*(rh/gv.h)+dm.h*k/2,Di/2-(l.d-.5)*Di/gv.d);racks[l.r].add(m);T3.cx[cx.id]=m;T3.rack[cx.id]=racks[l.r];T3.gavDe[cx.id]=s+"-"+l.r});
   }
   /* porta presa à esquerda */
   var piv=new THREE.Group();piv.position.set(-W/2,0,D/2);g.add(piv);
@@ -947,7 +947,7 @@ function modeloArmario(e,g){
   var pega=bloco(.03,.38,.035,mat("#7d8c99",{metalness:.4}));pega.position.set(W-.08,base+(H-base)*.62,.07);pick(pega,{t:"porta",id:e.id});piv.add(pega);
   var vis=new THREE.Mesh(new THREE.PlaneGeometry(.26,.1),new THREE.MeshBasicMaterial({map:texTxt([tempTxt(e)||e.kind],256,100,"#13202a",e.kind==="4"?"#9ff0c4":"#8cd0ff",54)}));
   vis.position.set(.2,H-.16,.052);piv.add(vis);
-  g.userData.abre=function(k){piv.rotation.y=-1.95*k};
+  g.userData.abre=function(k){piv.rotation.y=-2.5*k};
   g.userData.topo=H;g.userData.frente=D/2;g.userData.centroY=(y0+y1)/2;g.userData.W=W;
   return g;
 }
@@ -1032,36 +1032,49 @@ function texCap(a,cor){var k=cor+"|"+curto(a.name);if(capCache[k])return capCach
   var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;capCache[k]=t;return t}
 
 /* montar a cena. Compara com o que estava aberto antes, para só animar o que muda:
-   abrir ou fechar a porta, tirar ou guardar a caixa, abrir ou fechar a tampa. */
+   abrir ou fechar a porta, puxar ou empurrar a gaveta, tirar ou guardar a caixa, abrir ou fechar a tampa. */
 function mostra3D(){
-  var novo={eq:S.v.eq||"",box:S.v.box||""},ant=T3.ant||{eq:"",box:""},chave=novo.eq+"|"+novo.box,ja=T3.key===chave;
-  T3.key=chave;T3.ant=novo;
+  var novo={eq:S.v.eq||"",gav:S.v.gav||"",box:S.v.box||""};
+  if(novo.box&&!novo.gav&&T3.gavPrev&&T3.gavPrev[novo.box])novo.gav=S.v.gav=T3.gavPrev[novo.box];
+  var ant=T3.ant||{eq:"",gav:"",box:""},chave=novo.eq+"|"+novo.gav+"|"+novo.box,ja=T3.key===chave;
+  T3.key=chave;
   var cam0=T3.cam.position.clone(),alvo0=T3.ctl.target.clone();
   if(T3.root){T3.scene.remove(T3.root);libertar(T3.root)}capCache={};
-  T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.rack={};T3.eqs={};T3.anims=[];
+  T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.rack={};T3.racks={};T3.gavDe={};T3.eqs={};T3.anims=[];
   var chao=new THREE.Mesh(new THREE.CircleGeometry(12,64),mat("#a9b8c4",{roughness:.95}));chao.rotation.x=-Math.PI/2;T3.root.add(chao);
   var eqs=S.d.eqs.slice().sort(function(a,b){return (+a.order||99)-(+b.order||99)}),ms=eqs.map(modeloEq),tot=0;
   ms.forEach(function(m){tot+=m.userData.W+.55});tot-=.55;var x=-tot/2;
   ms.forEach(function(m,i){x+=m.userData.W/2;m.position.x=x;x+=m.userData.W/2+.55;T3.root.add(m);T3.eqs[eqs[i].id]=m;m.userData.abre(0)});
-  var dica,crumbs='<button data-go3="">Arcas em 3D</button>',t=0;
-  /* porta do equipamento que estava aberto e agora fecha */
-  var tempo=0;
-  if(ant.box&&ant.box!==novo.box&&!ja)tempo=guardarCaixa3D(ant);
-  if(ant.eq&&ant.eq!==novo.eq&&T3.eqs[ant.eq]&&!ja){var me=T3.eqs[ant.eq];me.userData.abre(1);anima(600,function(k){me.userData.abre(1-k)},tempo)}
-  var e=novo.eq&&T3.eqs[novo.eq],cx=novo.box&&cxDe(novo.box);
+  T3.gavPrev=T3.gavDe;
+  /* caixa aberta directamente (QR, pesquisa, botão 3D): a gaveta dela também sai */
+  if(novo.box&&!novo.gav&&T3.gavDe[novo.box]){novo.gav=S.v.gav=T3.gavDe[novo.box];chave=novo.eq+"|"+novo.gav+"|"+novo.box;ja=T3.key===chave;T3.key=chave}
+  T3.ant=novo;
+  var crumbs='<button data-go3="">Arcas em 3D</button>',tempo=0;
+  /* 1. o que fecha: caixa volta, gaveta entra, porta fecha */
+  if(ant.box&&ant.box!==novo.box&&!ja){var rkA=T3.racks[ant.eq+"|"+ant.gav];if(rkA)rkA.userData.sai(1);tempo=guardarCaixa3D(ant)}
+  if(ant.gav&&(ant.gav!==novo.gav||ant.eq!==novo.eq)&&!ja){var rkB=T3.racks[ant.eq+"|"+ant.gav];if(rkB){rkB.userData.sai(1);anima(420,function(k){rkB.userData.sai(1-k)},tempo);tempo+=420}}
+  if(ant.eq&&ant.eq!==novo.eq&&T3.eqs[ant.eq]&&!ja){var me=T3.eqs[ant.eq];me.userData.abre(1);anima(600,function(k){me.userData.abre(1-k)},tempo);tempo+=600}
+  /* 2. o que abre */
+  var e=novo.eq&&T3.eqs[novo.eq],cx=novo.box&&cxDe(novo.box),t=tempo,dica;
   $("#t3Grid").hidden=!cx;
   if(!e){
-    enquadra(new THREE.Vector3(0,1,0),new THREE.Vector3(0,.42,1),tot+.4,2.6,ja,tempo?tempo+300:0);
+    enquadra(new THREE.Vector3(0,1,0),new THREE.Vector3(0,.42,1),tot+.4,2.6,ja,tempo?tempo-300:0);
     dica="Arrasta para rodar, aperta para aproximar. Toca numa arca para a abrir.";
   }else{
     var eq=eqDe(novo.eq),pe=e.position;
     crumbs+='›<button data-go3="'+esc(eq.id)+'">'+esc(eq.name)+'</button>';
     var jaAberta=ja||ant.eq===novo.eq;
-    anima(650,function(k){e.userData.abre(k)},0,jaAberta);if(!jaAberta)t=650;
+    anima(650,function(k){e.userData.abre(k)},t,jaAberta);if(!jaAberta)t+=650;
     e.userData.rot.visible=false;
+    var rk=novo.gav&&T3.racks[novo.eq+"|"+novo.gav];
+    if(rk){var jaFora=ja||(ant.eq===novo.eq&&ant.gav===novo.gav);anima(420,function(k){rk.userData.sai(k)},t,jaFora);if(!jaFora)t+=420;
+      crumbs+='›<button data-go3g="'+esc(novo.gav)+'">'+esc(divAbr(eq)+" "+novo.gav.split("-")[0]+" · G"+novo.gav.split("-")[1])+'</button>'}
     if(!cx){
-      enquadra(new THREE.Vector3(pe.x,eq.kind==="LN2"?1.05:e.userData.centroY+.05,pe.z),new THREE.Vector3(.12,eq.kind==="LN2"?.75:.32,1),e.userData.W+.25,eq.kind==="LN2"?1.9:e.userData.topo-.1,ja,tempo);
-      dica="Toca numa caixa para a tirar. Toca na porta para fechar.";
+      if(rk){var pr=new THREE.Vector3(),zz=rk.position.z;rk.userData.sai(1);T3.root.updateMatrixWorld(true);rk.getWorldPosition(pr);rk.position.z=zz;
+        enquadra(pr.add(new THREE.Vector3(0,.06,0)),new THREE.Vector3(.08,.8,1),.42,.5,ja,t?t-400:0);
+        dica="Toca numa caixa para a abrir. Toca outra vez na gaveta para a recolher.";}
+      else{enquadra(new THREE.Vector3(pe.x,eq.kind==="LN2"?1.05:e.userData.centroY+.05,pe.z),new THREE.Vector3(.12,eq.kind==="LN2"?.75:.32,1),e.userData.W+.25,eq.kind==="LN2"?1.9:e.userData.topo-.1,ja,tempo);
+        dica=eq.kind==="LN2"?"Toca numa caixa para a abrir. Toca na tampa do tanque para fechar.":"Toca numa gaveta (G1, G2…) para a puxar. Toca na porta para fechar.";}
     }else{
       crumbs+='›<span>'+esc(cx.name||cx.id)+'</span>';
       tirarCaixa3D(cx,e,t,ja||ant.box===novo.box);
@@ -1073,14 +1086,14 @@ function mostra3D(){
   if(ja){T3.cam.position.copy(cam0);T3.ctl.target.copy(alvo0)}
   $("#t3c").innerHTML=crumbs;$("#t3tip").textContent=dica;
   $$("[data-go3]").forEach(function(b){b.onclick=function(){ir(b.dataset.go3?{n:"3d",eq:b.dataset.go3}:{n:"3d"})}});
+  $$("[data-go3g]").forEach(function(b){b.onclick=function(){ir({n:"3d",eq:S.v.eq,gav:b.dataset.go3g})}});
 }
-function alvoCaixa(e){return new THREE.Vector3(e.position.x,.95,e.position.z+e.userData.frente+.62)}
+function alvoCaixa(e){return new THREE.Vector3(e.position.x,.9,e.position.z+e.userData.frente+1.05)}
 /* gaveta sai, a caixa vem para a frente e a tampa abre */
 function tirarCaixa3D(cx,e,t0,ja){
   var peq=T3.cx[cx.id],rk=T3.rack[cx.id],big=caixaGrande(cx),dm=big.userData.dm,k3=.42/Math.max(dm.w,dm.d),al=alvoCaixa(e);
   T3.root.add(big);T3.big=big;
-  if(rk)anima(420,function(k){rk.userData.sai(k)},t0,ja);
-  var t1=t0+(rk&&!ja?420:0),ini=null,iniS=1;
+  var t1=t0,ini=null,iniS=1;
   if(peq&&ja)peq.visible=false;
   anima(700,function(k){
     if(k>0&&!ini){ini=new THREE.Vector3();if(peq){peq.getWorldPosition(ini);iniS=peq.getWorldScale(new THREE.Vector3()).x;peq.visible=false}else ini.copy(al)}
@@ -1088,19 +1101,17 @@ function tirarCaixa3D(cx,e,t0,ja){
     big.position.lerpVectors(ini,al,k);big.scale.setScalar(iniS+(k3-iniS)*k)},t1,ja);
   if(ja){big.visible=true;big.position.copy(al);big.scale.setScalar(k3)}
   anima(550,function(k){big.userData.abre(k)},t1+700,ja);
-  if(rk)anima(420,function(k){rk.userData.sai(1-k)},t1+700,ja);
 }
 /* o contrário: a tampa fecha, a caixa volta ao seu lugar e a gaveta entra. Devolve quanto tempo demora. */
 function guardarCaixa3D(ant){
   var cx=cxDe(ant.box),e=T3.eqs[ant.eq];if(!cx||!e)return 0;
   var peq=T3.cx[cx.id],rk=T3.rack[cx.id],big=caixaGrande(cx),dm=big.userData.dm,k3=.42/Math.max(dm.w,dm.d),al=alvoCaixa(e);
-  e.userData.abre(1);if(peq)peq.visible=false;if(rk)anima(380,function(k){rk.userData.sai(k)},0);
+  e.userData.abre(1);if(peq)peq.visible=false;
   big.position.copy(al);big.scale.setScalar(k3);big.userData.abre(1);T3.root.add(big);
   anima(380,function(k){big.userData.abre(1-k)},0);
   var fim=null,fimS=1;
   anima(650,function(k){if(k>0&&!fim){fim=new THREE.Vector3();if(peq){peq.getWorldPosition(fim);fimS=peq.getWorldScale(new THREE.Vector3()).x}else fim.copy(al)}
     if(!fim)return;big.position.lerpVectors(al,fim,k);big.scale.setScalar(k3+(fimS-k3)*k)},380,false,function(){big.visible=false;if(peq)peq.visible=true});
-  if(rk){anima(420,function(k){rk.userData.sai(1-k)},1030);return 1450}
   return 1030;
 }
 function toque3D(ev){
@@ -1108,14 +1119,19 @@ function toque3D(ev){
   var m=new THREE.Vector2((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);
   var ray=new THREE.Raycaster();ray.setFromCamera(m,T3.cam);
   var vis=T3.picks.filter(function(o){var v=o.visible;o.traverseAncestors(function(a){if(!a.visible)v=false});return v});
-  var hits=ray.intersectObjects(vis,true);
-  for(var i=0;i<hits.length;i++){var o=hits[i].object,d=null;while(o&&!d){d=o.userData.pick;o=o.parent}if(!d)continue;
+  var hits=ray.intersectObjects(vis,true),prim={};
+  hits.forEach(function(h){var o=h.object,d=null;while(o&&!d){d=o.userData.pick;o=o.parent}if(d&&!prim[d.t])prim[d.t]={d:d,h:h}});
+  /* o que está mais à mão ganha: tubos e tampa, depois caixas e gavetas, e só no fim a porta */
+  var ordem=S.v.box?["tubo","slot","tampa","porta"]:["box","gav","porta","eq"];
+  for(var i=0;i<ordem.length;i++){var x=prim[ordem[i]];if(!x)continue;var d=x.d;
     if(d.t==="porta"){if(S.v.eq===d.id){ir({n:"3d"});return}ir({n:"3d",eq:d.id});return}
     if(d.t==="eq"){if(S.v.eq===d.id)continue;ir({n:"3d",eq:d.id});return}
-    if(d.t==="tampa"){ir({n:"3d",eq:S.v.eq});return}
-    if(d.t==="box"){if(S.v.box)continue;if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir({n:"3d",eq:d.eq,box:d.id});return}
+    if(d.t==="tampa"){ir({n:"3d",eq:S.v.eq,gav:S.v.gav});return}
+    if(d.t==="gav"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir(S.v.gav===d.key?{n:"3d",eq:d.eq}:{n:"3d",eq:d.eq,gav:d.key});return}
+    if(d.t==="box"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}var gk=T3.gavDe[d.id];
+      if(gk&&S.v.gav!==gk){ir({n:"3d",eq:d.eq,gav:gk});return}ir({n:"3d",eq:d.eq,gav:gk||"",box:d.id});return}
     if(d.t==="tubo"){var a=amDe(d.id);if(a)ficha(a);return}
-    if(d.t==="slot"){var cx=cxDe(d.id),dm=dimsCx(cx),loc=hits[i].object.worldToLocal(hits[i].point.clone());
+    if(d.t==="slot"){var cx=cxDe(d.id),dm=dimsCx(cx),loc=x.h.object.worldToLocal(x.h.point.clone());
       var c=Math.floor((loc.x+dm.w/2-.006)/dm.p),r=Math.floor((loc.z+dm.d/2-.006)/dm.p);
       if(r>=0&&c>=0&&r<dm.r&&c<dm.c){var pos=P(r,c),oc=tubosDe(cx.id).some(function(a){return String(a.pos).toUpperCase()===pos});if(!oc)formTubo(null,{box:cx.id,pos:pos})}return}
   }
