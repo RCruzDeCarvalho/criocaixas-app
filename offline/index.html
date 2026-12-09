@@ -290,7 +290,7 @@ dl.ficha dd{margin:0;word-break:break-word}
 <input type="file" id="fScan" accept="image/*" capture="environment" hidden>
 
 <script>
-var VERSAO="2.1";
+var VERSAO="offline 2026-12-09";
 var S={pin:"",d:null,v:{n:"home"},mode:"grid",mov:null,q:"",fT:"",incl:false,edit:{},hl:null,abrirCaixa:null};
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
@@ -1253,6 +1253,8 @@ function arrumar(lista,W,D,y0,alt){
 }
 
 /* arca, frigorífico ou outro armário com porta; nas arcas com gavetas, cada gaveta leva caixas em profundidade e em altura */
+/* zona de toque invisível, maior do que o objecto, para acertar com o dedo */
+function zonaToque(geo,pos){var m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({visible:false}));if(pos)m.position.copy(pos);return m}
 function contorno(m){var l=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x8c9cab}));m.add(l);return m}
 function modeloArmario(e,g){
   var gv=gavDe(e),t=.035,W=Math.max(.9,gv.n*.158+2*t+.02),H=e.kind==="4"?1.6:1.9,D=.8,base=.24;
@@ -1278,6 +1280,7 @@ function modeloArmario(e,g){
       [-1,1].forEach(function(sx){var la=bloco(.003,rh*.55,Di,new THREE.MeshStandardMaterial({color:0x8a9aa8,metalness:.4,roughness:.4,transparent:true,opacity:.22,depthWrite:false}));la.position.set(sx*(gw/2-.006),rh*.275,0);rk.add(la)});
       var fr=bloco(gw-.008,.022,.005,new THREE.MeshStandardMaterial({map:texTxt(["G"+r],160,40,"#7d8c99","#ffffff",30),roughness:.5}));pick(fr,{t:"gav",eq:e.id,key:gk});fr.position.set(0,.011,Di/2);rk.add(fr);
       var pg=bloco(gw*.45,.008,.016,mat("#5f6e7a",{metalness:.5}));pg.position.set(0,.026,Di/2+.006);pick(pg,{t:"gav",eq:e.id,key:gk});rk.add(pg);
+      var zg=zonaToque(new THREE.BoxGeometry(gw-.01,.06,.05),new THREE.Vector3(0,.03,Di/2+.015));pick(zg,{t:"gav",eq:e.id,key:gk});rk.add(zg);
       (function(rk,z0){rk.userData.desl=Di*.92;rk.userData.sai=function(k){rk.position.z=z0+k*Di*.92}})(rk,z0);
     }
     caixasDe(e.id).filter(function(c){return String(c.shelf)===String(s)}).forEach(function(cx){var l=lug[cx.id];if(!l)return;
@@ -1359,7 +1362,7 @@ function fundoCaixa(cx,dm){
   var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
 function tubo3D(a,dm){
   var p=dm.p,g=new THREE.Group(),cor=corTipo(a.type),f=dm.forma,h=dm.h*.92,fora=a.status==="Fora";
-  pick(g,{t:"tubo",id:a.id});
+  pick(g,{t:"tubo",id:a.id});g.add(zonaToque(new THREE.CylinderGeometry(p*.5,p*.5,h*.98,10),new THREE.Vector3(0,h*.49,0)));
   if(fora){var an=new THREE.Mesh(new THREE.TorusGeometry(p*.36,p*.06,8,24),mat(cor));an.rotation.x=Math.PI/2;an.position.y=.004;g.add(an);
     var hit=new THREE.Mesh(new THREE.CylinderGeometry(p*.42,p*.42,.01,12),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.005;g.add(hit);return g}
   if(f==="poco"){var w=new THREE.Mesh(new THREE.CylinderGeometry(p*.42,p*.42,h*.55,24),mat(cor,{transparent:true,opacity:.85}));w.position.y=h*.275;g.add(w);return g}
@@ -1457,11 +1460,12 @@ function fitoclima3D(R,x){
       var cu=new THREE.Mesh(new THREE.CylinderGeometry(rb*.62,rb*.97,hf*.3,18),mat(cor,{transparent:true,opacity:.88}));cu.position.y=hf*.15;g.add(cu);
       var ro=new THREE.Mesh(new THREE.CylinderGeometry(rb*.36,rb*.36,.02,10),mat("#f2f4f5"));ro.position.y=hf+.008;g.add(ro);
       var et=new THREE.Mesh(new THREE.PlaneGeometry(.075,.026),new THREE.MeshBasicMaterial({map:texTxt([f.name],256,90,cor,tinta(cor),40),transparent:true}));et.position.set(0,hf+.035,0);et.rotation.x=-1.0;g.add(et);
+      g.add(zonaToque(new THREE.CylinderGeometry(.042,.042,hf+.02,12),new THREE.Vector3(0,(hf+.02)/2,0)));
       T3.tubos["f:"+f.id]=g;g.userData.sobe=.08;if(S.selTubo==="f:"+f.id)g.position.y=.08});
     if(aberto)for(var k=0;k<Math.max(MAX_FRASCOS,lay.length);k++){if(ocup[k])continue;var ps=fitoPos(k);if(!ps)continue;
       var an=new THREE.Mesh(new THREE.RingGeometry(.027,.034,24),new THREE.MeshBasicMaterial({color:0x8a98a4,side:THREE.DoubleSide}));an.rotation.x=-Math.PI/2;an.position.set(ps.x,ps.y+.007,ps.z);es.add(an);
-      var hit=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.12,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(ps.x,ps.y+.06,ps.z);pick(hit,{t:"fslot",k:k});es.add(hit)}
-  }else if(aberto)for(var k2=0;k2<MAX_FRASCOS;k2++){var ps2=fitoPos(k2);var h2=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.12,10),new THREE.MeshBasicMaterial({visible:false}));h2.position.set(ps2.x,ps2.y+.06,ps2.z);pick(h2,{t:"fslot",k:k2});es.add(h2)}
+      var hit=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.1,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(ps.x,ps.y+.05,ps.z);pick(hit,{t:"fslot",k:k});es.add(hit)}
+  }else if(aberto)for(var k2=0;k2<MAX_FRASCOS;k2++){var ps2=fitoPos(k2);var h2=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.1,10),new THREE.MeshBasicMaterial({visible:false}));h2.position.set(ps2.x,ps2.y+.05,ps2.z);pick(h2,{t:"fslot",k:k2});es.add(h2)}
   var re=rotulo(["Fitoclima",exA?exA.name:"sem experiência"],.62);re.position.set(0,2.18,0);es.add(re);es.userData.rot=re;
 }
 /* ficha de um frasco no Fitoclima */
