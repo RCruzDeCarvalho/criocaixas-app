@@ -214,6 +214,7 @@ dl.ficha dd{margin:0;word-break:break-word}
   <symbol id="i-serie" viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h10M18 4v16M15 17l3 3 3-3"/></symbol>
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></symbol>
  <symbol id="i-cubo" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
+  <symbol id="i-paleta" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></symbol>
   <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
 
@@ -584,6 +585,7 @@ function vDefs(){
   h+='<label>Solventes e meios<input id="dMeio" value="'+esc(D.meios.join(", "))+'"></label>';
   h+='<label>Recipientes (criotubos, eppendorfs, vials…)<input id="dRec" value="'+esc((D.recipientes||[]).join(", "))+'"></label>';
   h+='<div><button class="primary" id="dSave">Guardar definições</button></div></div></section>';
+  h+='<section class="shelf"><div class="shh"><b>Cenário do 3D</b></div><div style="padding:12px"><p class="muted" style="margin:0 0 10px;font-size:15px">Laboratório, sala das arcas, noite ou cores à tua escolha, com ou sem os outros aparelhos. Fica guardado só neste aparelho.</p><button id="dCena">'+ico("cubo")+' Escolher cenário</button></div></section>';
   h+='<section class="shelf"><div class="shh"><b>Etiquetas QR</b></div><div style="padding:12px"><p class="muted" style="margin:0 0 10px;font-size:15px">Uma folha A4 com 12 etiquetas por página, para recortar e colar nas tampas.</p><button id="dEtq">'+ico("qr")+' Etiquetas de todas as caixas</button></div></section>';
   h+='<section class="shelf"><div class="shh"><b>Dados e acesso</b></div><div style="padding:12px;display:flex;flex-direction:column;gap:10px"><a href="'+esc(S.d.folha)+'" target="_blank" rel="noopener">Abrir a folha Criocaixas no Drive</a><div class="row"><input id="dPin" type="password" placeholder="Código novo" style="flex:1"><button id="dPinOk">Mudar código</button></div><div><button class="danger" id="dSair">Sair neste telemóvel</button></div></div></section>';
   h+='<p class="ver">Criocaixas versão '+esc(VERSAO)+'</p>';
@@ -594,6 +596,7 @@ function vDefs(){
     var tipos=$$("#tiposBox .row").map(function(r){var n=r.querySelector("input[type=text]").value.trim().replace(/[|=]/g," ");return n?n+"="+r.querySelector("input[type=color]").value:""}).filter(Boolean);
     if(!tipos.length){toast("Deixa pelo menos um tipo.");return}
     prog("A guardar…");call("guardarDefinicoes",S.pin,{tipos:tipos.join(" | "),projectos:$("#dProj").value,unidades:$("#dUni").value,meios:$("#dMeio").value,recipientes:$("#dRec").value}).then(function(d){prog("");upd(d);toast("Definições guardadas.")}).catch(erro)};
+  $("#dCena").onclick=folhaCena;
   $("#dEtq").onclick=function(){if(!S.d.caixas.length){toast("Ainda não há caixas.");return}folhaEtiqueta(S.d.caixas.slice().sort(function(a,b){return caminho(a).localeCompare(caminho(b),"pt",{numeric:true})}))};
   $("#dPinOk").onclick=function(){var n=$("#dPin").value.trim();if(n.length<4){toast("Pelo menos 4 caracteres.");return}
     prog("A mudar…");call("mudarCodigo",S.pin,n).then(function(){prog("");S.pin=n;guardaLS("cc-pin",n);$("#dPin").value="";toast("Código mudado.")}).catch(erro)};
@@ -887,10 +890,11 @@ function carregaScript(u){return new Promise(function(res,rej){var s=document.cr
 function carrega3D(){if(window.THREE&&THREE.OrbitControls)return Promise.resolve();if(!T3.loading)T3.loading=carregaScript(URL3[0]).then(function(){return carregaScript(URL3[1])}).catch(function(e){T3.loading=null;throw e});return T3.loading}
 
 function vTres(){
-  $("#main").innerHTML='<div class="crumbs" id="t3c"></div><div class="t3" id="t3w"><div class="t3load">A preparar o 3D…</div><div class="t3bar"><button id="t3Back">‹ Voltar</button><span class="sp"></span><button id="t3Grid" hidden>'+ico("grid")+'Grelha</button><button id="t3Vista" aria-label="Repor a vista">Repor vista</button></div><p class="t3tip" id="t3tip"></p></div>';
+  $("#main").innerHTML='<div class="crumbs" id="t3c"></div><div class="t3" id="t3w"><div class="t3load">A preparar o 3D…</div><div class="t3bar"><button id="t3Back">‹ Voltar</button><span class="sp"></span><button id="t3Grid" hidden>'+ico("grid")+'Grelha</button><button id="t3Cena" aria-label="Escolher o cenário">'+ico("paleta")+'</button><button id="t3Vista" aria-label="Repor a vista">Repor vista</button></div><p class="t3tip" id="t3tip"></p></div>';
   $("#t3Back").onclick=voltar3D;
   $("#t3Grid").onclick=function(){S.mode="grid";ir({n:"box",id:S.v.box})};
   $("#t3Vista").onclick=function(){T3.key="";mostra3D()};
+  $("#t3Cena").onclick=folhaCena;
   carrega3D().then(function(){if(!$("#t3w"))return;inic3D();mostra3D()}).catch(function(e){var l=$("#t3w .t3load");if(l)l.textContent=e.message});
 }
 function voltar3D(){if(S.v.box)ir({n:"3d",eq:S.v.eq,gav:S.v.gav});else if(S.v.gav)ir({n:"3d",eq:S.v.eq});else if(S.v.eq)ir({n:"3d"});else ir({n:"home"})}
@@ -1092,6 +1096,128 @@ function texCap(a,cor){var k=cor+"|"+curto(a.name);if(capCache[k])return capCach
   g.fillStyle=tinta(cor);g.font="bold 46px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(curto(a.name),64,66);
   var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;capCache[k]=t;return t}
 
+/* ---------- cenários do 3D (guardados só neste aparelho) ---------- */
+var CENAS=[["simples","Simples azul"],["lab","Laboratório"],["sala","Sala das arcas"],["noite","Noite"],["lisas","Cores lisas"]];
+function cenaCfg(){var b={cena:"lab",fundo:"#c3d0da",chao:"#a9b8c4",aparelhos:true};try{return Object.assign(b,JSON.parse(leLS("cc-cena")||"{}"))}catch(e){return b}}
+function guardaCena(o){guardaLS("cc-cena",JSON.stringify(o))}
+function fundoCss(c){return c.cena==="noite"?"linear-gradient(#0f1a24,#05090d)":c.cena==="sala"?"linear-gradient(#5d6a74,#3a444c)":c.cena==="lab"?"linear-gradient(#eef2f4,#d4dde3)":c.cena==="lisas"?c.fundo:"linear-gradient(#c3d0da,#8ea2b2)"}
+function texCanvas(w,h,desenha,rep){var cv=document.createElement("canvas");cv.width=w;cv.height=h;desenha(cv.getContext("2d"),w,h);var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}t.anisotropy=4;return t}
+function texAzulejo(cor,junta){return function(g,w,h){g.fillStyle=cor;g.fillRect(0,0,w,h);g.strokeStyle=junta;g.lineWidth=3;g.strokeRect(1.5,1.5,w-3,h-3)}}
+function texPintas(base,pintas){return function(g,w,h){g.fillStyle=base;g.fillRect(0,0,w,h);for(var i=0;i<900;i++){g.fillStyle=pintas[i%pintas.length];g.globalAlpha=.25+.35*Math.random();g.fillRect(Math.random()*w,Math.random()*h,1.5+Math.random()*2,1.5+Math.random()*2)}g.globalAlpha=1}}
+function montaCenario(tot){
+  var c=cenaCfg(),R=T3.root,larg=tot+8,zp=-1.7;
+  var w=$("#t3w");if(w)w.style.background=fundoCss(c);
+  var chaoMat;
+  if(c.cena==="lab")chaoMat=new THREE.MeshStandardMaterial({map:texCanvas(256,256,texPintas("#c9d3cf",["#9aa7a2","#e7ece9","#7f8c87"]),[10,10]),roughness:.9});
+  else if(c.cena==="sala")chaoMat=new THREE.MeshStandardMaterial({map:texCanvas(256,256,texPintas("#7d878e",["#5e676d","#9aa3a9"]),[10,10]),roughness:.6,metalness:.05});
+  else if(c.cena==="noite")chaoMat=mat("#1b2731",{roughness:.95});
+  else if(c.cena==="lisas")chaoMat=mat(hexN(c.chao),{roughness:.95});
+  else chaoMat=mat("#a9b8c4",{roughness:.95});
+  var chao=new THREE.Mesh(c.cena==="simples"||c.cena==="noite"||c.cena==="lisas"?new THREE.CircleGeometry(12,64):new THREE.PlaneGeometry(larg,8),chaoMat);
+  chao.rotation.x=-Math.PI/2;if(c.cena==="lab"||c.cena==="sala")chao.position.z=zp+4;R.add(chao);
+  if(c.cena==="sala"){var faixa=new THREE.Mesh(new THREE.PlaneGeometry(larg,.08),mat("#e0b020"));faixa.rotation.x=-Math.PI/2;faixa.position.set(0,.003,1.15);R.add(faixa)}
+  if(c.cena==="lab"||c.cena==="sala"){
+    var H=3.2,par;
+    if(c.cena==="lab"){
+      var azul=new THREE.MeshStandardMaterial({map:texCanvas(64,64,texAzulejo("#f4f7f8","#cdd6dc"),[larg/.15,1.5/.15]),roughness:.4});
+      par=new THREE.Mesh(new THREE.PlaneGeometry(larg,1.5),azul);par.position.set(0,.75,zp);R.add(par);
+      var tinta=new THREE.Mesh(new THREE.PlaneGeometry(larg,H-1.5),mat("#e6ecef",{roughness:.9}));tinta.position.set(0,1.5+(H-1.5)/2,zp);R.add(tinta);
+      var friso=bloco(larg,.04,.02,mat("#8fb3c9"));friso.position.set(0,1.5,zp+.01);R.add(friso);
+      var qd=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.9),mat("#fbfcfc",{roughness:.3}));qd.position.set(0,2.45,zp+.012);R.add(qd);
+      var mold=bloco(1.66,.96,.01,mat("#9aa7b1",{metalness:.4}));mold.position.set(0,2.45,zp+.004);R.add(mold);
+    }else{
+      par=new THREE.Mesh(new THREE.PlaneGeometry(larg,H),mat("#8c979e",{roughness:.95}));par.position.set(0,H/2,zp);R.add(par);
+      for(var i=-2;i<=2;i++){var lz=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.08),new THREE.MeshBasicMaterial({color:0xf4f8ff}));lz.position.set(i*1.9,2.75,zp+.01);R.add(lz)}
+      var tubo=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,larg,16),mat("#b5bec4",{metalness:.5,roughness:.35}));tubo.rotation.z=Math.PI/2;tubo.position.set(0,2.45,zp+.12);R.add(tubo);
+    }
+    var rod=bloco(larg,.1,.015,mat(c.cena==="lab"?"#7d8c99":"#4b555c"));rod.position.set(0,.05,zp+.01);R.add(rod);
+  }
+  if(c.aparelhos)aparelhos(R,tot,c,zp);
+  return c;
+}
+/* aparelhos de laboratório só para compor a sala (ainda não fazem nada) */
+function aparelhos(R,tot,c,zp){
+  var branco=mat("#f2f4f5",{roughness:.5}),cinza=mat("#aeb8c0",{metalness:.3,roughness:.4}),escuro=mat("#2d3740",{roughness:.6}),inox=mat("#cfd6db",{metalness:.6,roughness:.3});
+  var vidro=new THREE.MeshStandardMaterial({color:0xdff1ff,transparent:true,opacity:.35,roughness:.05,metalness:.1,depthWrite:false});
+  var xd=tot/2+.6,xe=-tot/2-.6;
+  /* bancada à direita */
+  var bW=2.3,bx=xd+bW/2,bz=-.25;
+  var tampo=bloco(bW,.04,.72,mat("#34414b",{roughness:.4}));tampo.position.set(bx,.92,bz);R.add(tampo);
+  var mov=bloco(bW,.86,.66,branco);mov.position.set(bx,.43,bz);R.add(mov);
+  for(var k=0;k<4;k++){var pt=bloco(bW/4-.02,.8,.01,mat("#e6eaec"));pt.position.set(bx-bW/2+(k+.5)*bW/4,.45,bz+.335);R.add(pt);var pu=bloco(.12,.015,.02,inox);pu.position.set(bx-bW/2+(k+.5)*bW/4,.8,bz+.35);R.add(pu)}
+  var y0=.94;
+  /* microscópio */
+  var mi=new THREE.Group();mi.position.set(bx-.85,y0,bz);R.add(mi);
+  var b1=bloco(.2,.05,.26,branco);b1.position.y=.025;mi.add(b1);
+  var br=bloco(.06,.32,.08,branco);br.position.set(0,.2,-.09);br.rotation.x=.12;mi.add(br);
+  var pl=bloco(.16,.015,.14,escuro);pl.position.set(0,.14,.02);mi.add(pl);
+  var cab=bloco(.1,.08,.14,branco);cab.position.set(0,.36,-.02);mi.add(cab);
+  [-.025,.025].forEach(function(x){var oc=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.08,12),escuro);oc.position.set(x,.42,.04);oc.rotation.x=-.6;mi.add(oc)});
+  var obj=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.05,16),inox);obj.position.set(0,.3,.02);mi.add(obj);
+  /* centrífuga */
+  var ce=new THREE.Group();ce.position.set(bx-.35,y0,bz-.05);R.add(ce);
+  var cc=bloco(.34,.22,.38,branco);cc.position.y=.11;ce.add(cc);
+  var dm=new THREE.Mesh(new THREE.SphereGeometry(.15,24,12,0,Math.PI*2,0,Math.PI/2),mat("#9fb6c7",{transparent:true,opacity:.8,roughness:.2}));dm.scale.y=.35;dm.position.y=.22;ce.add(dm);
+  var dp=new THREE.Mesh(new THREE.PlaneGeometry(.12,.05),new THREE.MeshBasicMaterial({map:texTxt(["14 000"],128,48,"#13202a","#8cd0ff",30)}));dp.position.set(0,.13,.191);ce.add(dp);
+  /* balança com protecção de vidro */
+  var ba=new THREE.Group();ba.position.set(bx+.12,y0,bz);R.add(ba);
+  var bb=bloco(.24,.06,.32,branco);bb.position.y=.03;ba.add(bb);
+  var cx2=bloco(.22,.22,.24,vidro);cx2.position.set(0,.17,-.02);ba.add(cx2);
+  var pr=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.005,24),inox);pr.position.set(0,.065,-.02);ba.add(pr);
+  var bd=new THREE.Mesh(new THREE.PlaneGeometry(.1,.035),new THREE.MeshBasicMaterial({map:texTxt(["0,0000 g"],128,44,"#13202a","#9ff0c4",26)}));bd.position.set(0,.035,.161);ba.add(bd);
+  /* banho-maria */
+  var bm=new THREE.Group();bm.position.set(bx+.55,y0,bz-.05);R.add(bm);
+  var bc=bloco(.4,.16,.3,inox);bc.position.y=.08;bm.add(bc);
+  var ag=new THREE.Mesh(new THREE.PlaneGeometry(.36,.26),mat("#5aa6d6",{transparent:true,opacity:.8,roughness:.1}));ag.rotation.x=-Math.PI/2;ag.position.y=.161;bm.add(ag);
+  /* frascos e erlenmeyers */
+  [[.88,.06,"#2f6fb3"],[.98,.1,"#2f6fb3"],[1.06,-.08,"#c4572a"]].forEach(function(f){var fr=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.16,20),vidro);fr.position.set(bx+f[0],y0+.08,bz+f[1]);R.add(fr);
+    var lq=new THREE.Mesh(new THREE.CylinderGeometry(.037,.037,.08,20),mat("#9bd3e8",{transparent:true,opacity:.7}));lq.position.set(bx+f[0],y0+.04,bz+f[1]);R.add(lq);
+    var tp=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.03,16),mat(f[2]));tp.position.set(bx+f[0],y0+.175,bz+f[1]);R.add(tp)});
+  var er=new THREE.Mesh(new THREE.CylinderGeometry(.015,.06,.14,20),vidro);er.position.set(bx-.6,y0+.07,bz+.2);R.add(er);
+  var erl=new THREE.Mesh(new THREE.CylinderGeometry(.04,.058,.05,20),mat("#8fd18a",{transparent:true,opacity:.75}));erl.position.set(bx-.6,y0+.025,bz+.2);R.add(erl);
+  /* suporte de pipetas */
+  var sp=new THREE.Group();sp.position.set(bx+.35,y0,bz+.24);R.add(sp);
+  var sb=bloco(.2,.02,.08,escuro);sb.position.y=.01;sp.add(sb);
+  [-.06,-.02,.02,.06].forEach(function(x,i){var pp=new THREE.Mesh(new THREE.CylinderGeometry(.008,.004,.24,10),mat(["#e0a020","#3c8d4f","#2f6fb3","#c4572a"][i]));pp.position.set(x,.13,0);sp.add(pp)});
+  /* capela de fluxo à esquerda */
+  var cp=new THREE.Group();cp.position.set(xe-.65,0,-.1);R.add(cp);
+  var cw=1.3,ch2=2.2;
+  var cl=bloco(cw,.85,.8,branco);cl.position.y=.425;cp.add(cl);
+  var ct=bloco(cw,.5,.8,branco);ct.position.y=ch2-.25;cp.add(ct);
+  [-1,1].forEach(function(s){var la=bloco(.06,ch2-1.35,.8,branco);la.position.set(s*(cw/2-.03),.85+(ch2-1.35)/2,0);cp.add(la)});
+  var fu=bloco(cw-.12,ch2-1.35,.02,mat("#cdd6dc"));fu.position.set(0,.85+(ch2-1.35)/2,-.39);cp.add(fu);
+  var vj=bloco(cw-.12,.55,.015,vidro);vj.position.set(0,1.45,.38);cp.add(vj);
+  var lu=new THREE.Mesh(new THREE.PlaneGeometry(cw-.2,.06),new THREE.MeshBasicMaterial({color:0xeaf6ff}));lu.position.set(0,1.93,.395);cp.add(lu);
+  var rc=rotulo(["Capela"],.5);rc.position.set(0,ch2+.18,0);cp.add(rc);
+  /* estufa de incubação à direita da bancada */
+  var es=new THREE.Group();es.position.set(bx+bW/2+.5,0,-.15);R.add(es);
+  var eb=bloco(.75,1.7,.7,branco);eb.position.y=.85;es.add(eb);
+  var ej=bloco(.5,.9,.01,vidro);ej.position.set(0,1.05,.355);es.add(ej);
+  [.8,1.1,1.35].forEach(function(y){var pr2=bloco(.48,.01,.5,inox);pr2.position.set(0,y,0);es.add(pr2)});
+  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.2,.07),new THREE.MeshBasicMaterial({map:texTxt(["20 °C"],128,44,"#13202a","#ffcf70",28)}));ed.position.set(0,1.58,.352);es.add(ed);
+  var re=rotulo(["Estufa"],.45);re.position.set(0,1.95,0);es.add(re);
+  /* prateleira na parede, por cima da bancada */
+  if(c.cena==="lab"||c.cena==="sala"){
+    var pr3=bloco(bW,.03,.25,mat("#dfe5e8"));pr3.position.set(bx,1.75,zp+.13);R.add(pr3);
+    for(var j=0;j<9;j++){var g2=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.2,16),j%3===0?mat("#8a5a2b",{transparent:true,opacity:.85}):vidro);g2.position.set(bx-bW/2+.15+j*.24,1.865,zp+.13);R.add(g2);
+      var t2=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.03,12),mat(j%2?"#2f6fb3":"#c4572a"));t2.position.set(bx-bW/2+.15+j*.24,1.98,zp+.13);R.add(t2)}
+  }
+}
+function folhaCena(){
+  var c=cenaCfg();
+  var h='<h3>Cenário do 3D</h3><p class="sub">Fica guardado só neste aparelho.</p><div class="chips" id="cnL">'+CENAS.map(function(x){return '<button class="chip" data-cn="'+x[0]+'" aria-pressed="'+(c.cena===x[0])+'"><i style="--t:transparent;background:'+fundoCss({cena:x[0],fundo:c.fundo})+';width:14px;height:14px;border:1px solid var(--line)"></i>'+x[1]+'</button>'}).join("")+'</div>';
+  h+='<div class="row" id="cnCores"'+(c.cena==="lisas"?'':' hidden')+'><label style="flex:1">Fundo<input type="color" id="cnF" value="'+esc(hexN(c.fundo))+'"></label><label style="flex:1">Chão<input type="color" id="cnC" value="'+esc(hexN(c.chao))+'"></label></div>';
+  h+='<label class="row" style="flex-direction:row;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:16px"><input type="checkbox" id="cnA" style="width:22px;height:22px"'+(c.aparelhos?' checked':'')+'>Mostrar outros aparelhos do laboratório</label>';
+  h+='<div class="acts"><span class="sp"></span><button class="primary" id="cnOk">Feito</button></div>';
+  folha(h,function(){
+    function aplica(){guardaCena(c);if(S.v.n==="3d"&&window.THREE&&T3.r&&$("#t3w"))mostra3D()}
+    $$("[data-cn]").forEach(function(b){b.onclick=function(){c.cena=b.dataset.cn;$$("[data-cn]").forEach(function(x){x.setAttribute("aria-pressed",x===b)});$("#cnCores").hidden=c.cena!=="lisas";aplica()}});
+    $("#cnF").oninput=function(){c.fundo=this.value;aplica()};$("#cnC").oninput=function(){c.chao=this.value;aplica()};
+    $("#cnA").onchange=function(){c.aparelhos=this.checked;aplica()};
+    $("#cnOk").onclick=fecharFolha;
+  });
+}
+
 /* montar a cena. Compara com o que estava aberto antes, para só animar o que muda:
    abrir ou fechar a porta, puxar ou empurrar a gaveta, tirar ou guardar a caixa, abrir ou fechar a tampa. */
 function mostra3D(){
@@ -1102,11 +1228,11 @@ function mostra3D(){
   var cam0=T3.cam.position.clone(),alvo0=T3.ctl.target.clone();
   if(T3.root){T3.scene.remove(T3.root);libertar(T3.root)}capCache={};
   T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.rack={};T3.racks={};T3.gavDe={};T3.eqs={};T3.anims=[];T3.tubos={};if(!S.v.box||S.v.box!==(T3.ant||{}).box)S.selTubo=null;
-  var chao=new THREE.Mesh(new THREE.CircleGeometry(12,64),mat("#a9b8c4",{roughness:.95}));chao.rotation.x=-Math.PI/2;T3.root.add(chao);
   var eqs=S.d.eqs.slice().sort(function(a,b){return (+a.order||99)-(+b.order||99)}),ms=eqs.map(modeloEq),tot=0;
   ms.forEach(function(m){tot+=m.userData.W+.55});tot-=.55;var x=-tot/2;
   ms.forEach(function(m,i){x+=m.userData.W/2;m.position.x=x;x+=m.userData.W/2+.55;T3.root.add(m);T3.eqs[eqs[i].id]=m;m.userData.abre(0)});
   T3.gavPrev=T3.gavDe;
+  var cfgC=montaCenario(tot);
   /* caixa aberta directamente (QR, pesquisa, botão 3D): a gaveta dela também sai */
   if(novo.box&&!novo.gav&&T3.gavDe[novo.box]){novo.gav=S.v.gav=T3.gavDe[novo.box];chave=novo.eq+"|"+novo.gav+"|"+novo.box;ja=T3.key===chave;T3.key=chave}
   T3.ant=novo;
@@ -1119,7 +1245,7 @@ function mostra3D(){
   var e=novo.eq&&T3.eqs[novo.eq],cx=novo.box&&cxDe(novo.box),t=tempo,dica;
   $("#t3Grid").hidden=!cx;
   if(!e){
-    enquadra(new THREE.Vector3(0,1,0),new THREE.Vector3(0,.42,1),tot+.4,2.6,ja,tempo?tempo-300:0);
+    enquadra(new THREE.Vector3(cfgC.aparelhos?.9:0,1,0),new THREE.Vector3(0,.42,1),tot+(cfgC.aparelhos?2.4:.4),2.6,ja,tempo?tempo-300:0);
     dica="Arrasta para rodar, aperta para aproximar. Toca numa arca para a abrir.";
   }else{
     var eq=eqDe(novo.eq),pe=e.position;
