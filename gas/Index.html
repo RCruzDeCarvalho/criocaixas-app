@@ -165,6 +165,7 @@ tr.isout td.p{color:var(--warn)}
 @keyframes sobe{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media (min-width:700px){.sheetbg{align-items:center}.sheet{border-radius:16px}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.xfecha{position:sticky;top:0;float:right;z-index:3;width:42px;height:42px;min-height:0;padding:0;margin:-4px -4px 0 8px;border-radius:50%;border:none;background:var(--surface2);color:var(--ink);font-size:18px;line-height:1}
 .sheet h3{margin:0 0 2px;font-size:20px;display:flex;align-items:center;gap:8px}
 .sheet h3 .dot{width:16px;height:16px;border-radius:50%;background:var(--t);flex:none}
 .sheet .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
@@ -598,7 +599,8 @@ function ligarTipos(){$$("[data-rmt]").forEach(function(b){b.onclick=function(){
 /* ---------- folhas ---------- */
 function folha(html,ao){
   fecharFolha();
-  var bg=document.createElement("div");bg.className="sheetbg";bg.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';
+  var bg=document.createElement("div");bg.className="sheetbg";bg.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><button class="xfecha" type="button" aria-label="Fechar">✕</button>'+html+'</div>';
+  bg.querySelector(".xfecha").onclick=fecharFolha;
   bg.onclick=function(e){if(e.target===bg)fecharFolha()};
   $("#sheetHost").appendChild(bg);
   document.addEventListener("keydown",escFolha);
@@ -797,6 +799,20 @@ function folhaEtiqueta(cxs){
 }
 function abrirImagem(u,nome){pedirTopo({type:"cc-open",url:u,name:nome}).then(function(r){if(!r||!r.ok)descarregar(u,nome)}).catch(function(){descarregar(u,nome)})}
 function descarregar(u,nome){var a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();toast("Imagem descarregada.")}
+/* botão "voltar" do Android: a página de fora pergunta à app o que fazer.
+   Fecha a ficha aberta, cancela a mudança de sítio ou sobe um nível. Na página inicial deixa sair. */
+function voltarApp(){
+  if($("#sheetHost").children.length){fecharFolha();return true}
+  if(!S.d)return false;
+  if(S.mov){S.mov=null;render();return true}
+  var v=S.v;
+  if(v.n==="3d"){if(v.eq)voltar3D();else ir({n:"home"});return true}
+  if(v.n==="box"){var c=cxDe(v.id);ir(c&&c.eq?{n:"eq",id:c.eq}:{n:"home"});return true}
+  if(v.n!=="home"){ir({n:"home"});return true}
+  return false;
+}
+addEventListener("message",function(e){var d=e.data||{};if(d.type!=="cc-back"||e.origin!=="https:\/\/rcruzdecarvalho.github.io")return;
+  var ok=voltarApp();try{window.top.postMessage({type:"cc-back-r",id:d.id,ok:ok},"https:\/\/rcruzdecarvalho.github.io")}catch(x){}});
 var pedidos={},nPed=0;
 function pedirTopo(msg){return new Promise(function(res,rej){var id=++nPed;msg.id=id;
   var p={res:res,t:setTimeout(function(){delete pedidos[id];rej(new Error("sem resposta"))},2500)};pedidos[id]=p;

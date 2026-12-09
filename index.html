@@ -38,6 +38,26 @@
     const a = document.getElementById('inst'); a.style.display = 'block'; setTimeout(() => a.style.display = 'none', 8000);
   }
 
+  // Botão "voltar" do Android: a app está dentro de várias molduras do Google, por isso a mensagem vai para todas.
+  // Se a app responder que já está na página inicial (ou não responder), o Android sai.
+  let nVolta = 0;
+  window.ccVoltar = function () {
+    const id = ++nVolta;
+    const enviar = w => { try { w.postMessage({ type: 'cc-back', id }, '*'); } catch (_) {} try { for (let i = 0; i < w.frames.length; i++) enviar(w.frames[i]); } catch (_) {} };
+    const t = setTimeout(() => { if (window.CriocaixasAndroid && window.CriocaixasAndroid.sair) window.CriocaixasAndroid.sair(); }, 700);
+    window.__ccVolta = { id, t };
+    if (app.contentWindow) enviar(app.contentWindow); else clearTimeout(t);
+    return true;
+  };
+  addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.type !== 'cc-back-r' || !window.__ccVolta || d.id !== window.__ccVolta.id) return;
+    let host = ''; try { host = new URL(e.origin).hostname; } catch (_) {}
+    if (!/\.googleusercontent\.com$/.test(host)) return;
+    clearTimeout(window.__ccVolta.t);
+    if (!d.ok && window.CriocaixasAndroid && window.CriocaixasAndroid.sair) window.CriocaixasAndroid.sair();
+  });
+
   // Abrir as etiquetas (imagem PNG). A app corre dentro de molduras do Google que não deixam abrir outras janelas,
   // por isso pede a esta página que o faça.
   addEventListener('message', async e => {

@@ -283,12 +283,24 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        // A página passa o "voltar" à app: fecha a ficha aberta ou sobe um nível. Só sai na página inicial.
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(window.ccVoltar ? window.ccVoltar() : false)", v -> {
+            if (!"true".equals(v)) {
+                if (web.canGoBack()) web.goBack();
+                else finish();
+            }
+        });
     }
 
     /** Funções chamadas pela página (window.CriocaixasAndroid). */
     class Ponte {
+        /** A app já está na página inicial e o "voltar" deve fechar a janela. */
+        @JavascriptInterface
+        public void sair() {
+            runOnUiThread(() -> moveTaskToBack(true));
+        }
+
         @JavascriptInterface
         public String versao() {
             return BuildConfig.VERSION_NAME;
