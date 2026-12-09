@@ -182,6 +182,14 @@ dl.ficha dd{margin:0;word-break:break-word}
 .tipos .row{flex-wrap:nowrap;margin-bottom:6px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:92vw;text-align:center}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;background:var(--accent);color:var(--accent-ink);padding:7px 14px;border-radius:999px;z-index:40;font-size:14px;font-weight:600}
+.t3{position:relative;height:calc(100vh - 200px);min-height:420px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(#f7fafc,#dfe7ed)}
+@media (prefers-color-scheme:dark){.t3{background:linear-gradient(#1a252d,#0d1419)}}
+.t3cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.t3bar{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;pointer-events:none}
+.t3bar button{pointer-events:auto;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(6px);min-height:40px;padding:6px 12px;display:flex;gap:6px;align-items:center;font-weight:600}
+.t3tip{position:absolute;bottom:8px;left:10px;right:10px;margin:0;font-size:13px;color:var(--muted);text-align:center;pointer-events:none;text-shadow:0 1px 0 var(--surface)}
+.t3load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.crumbs button[data-go3]{border:none;background:none;padding:4px 2px;min-height:0;color:var(--accent);font-weight:600;font-size:14px}
 .ver{color:var(--muted);font-size:13px;margin-top:20px}
 </style>
 </head>
@@ -198,6 +206,7 @@ dl.ficha dd{margin:0;word-break:break-word}
   <symbol id="i-tab" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></symbol>
   <symbol id="i-serie" viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h10M18 4v16M15 17l3 3 3-3"/></symbol>
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></symbol>
+ <symbol id="i-cubo" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
   <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
 
@@ -259,6 +268,39 @@ function rc(p){var m=/^([A-Z])(\d+)$/.exec(String(p||"").toUpperCase());return m
 function nR(cx){return Math.max(1,parseInt(cx.rows,10)||9)}
 function nC(cx){return Math.max(1,parseInt(cx.cols,10)||9)}
 function posicoes(cx,porColunas){var o=[],r,c;if(porColunas){for(c=0;c<nC(cx);c++)for(r=0;r<nR(cx);r++)o.push(P(r,c))}else{for(r=0;r<nR(cx);r++)for(c=0;c<nC(cx);c++)o.push(P(r,c))}return o}
+/* Formatos de caixa: chave, nome, linhas, colunas, distância entre posições (mm), altura (mm), forma no 3D, recipiente habitual */
+var RECIP=[
+ ["crio81","Criocaixa 9×9 · criotubos 1–2 mL",9,9,14.8,52,"tubo","Criotubo 2 mL"],
+ ["crio100","Criocaixa 10×10 · criotubos 1–1,2 mL",10,10,13,52,"tubo","Criotubo 1,2 mL"],
+ ["crio64","Criocaixa 8×8 · criotubos 2 mL",8,8,16.5,52,"tubo","Criotubo 2 mL"],
+ ["crio49","Criocaixa 7×7 · criotubos de rosca externa",7,7,19,52,"tubo","Criotubo 2 mL"],
+ ["crio25","Criocaixa 5×5 · criotubos 5 mL",5,5,26,95,"tubo","Criotubo 5 mL"],
+ ["epp81","Caixa de eppendorfs 1,5–2 mL (9×9)",9,9,14.8,45,"tubo","Microtubo 1,5 mL"],
+ ["epp100","Caixa de eppendorfs 0,5 mL (10×10)",10,10,13,35,"tubo","Microtubo 0,5 mL"],
+ ["epp64","Caixa de eppendorfs 2 mL (8×8)",8,8,16.5,45,"tubo","Microtubo 2 mL"],
+ ["epp25","Caixa de eppendorfs 5 mL (5×5)",5,5,26,65,"tubo","Microtubo 5 mL"],
+ ["rk80","Rack de eppendorfs 1,5–2 mL (4×20)",4,20,13,45,"tubo","Microtubo 1,5 mL"],
+ ["rk60","Rack de eppendorfs 1,5–2 mL (5×12)",5,12,13,45,"tubo","Microtubo 1,5 mL"],
+ ["boia","Boia (float) de eppendorfs 1,5 mL (4×5)",4,5,15,40,"tubo","Microtubo 1,5 mL"],
+ ["pcr","Caixa de tubos de PCR 0,2 mL (8×12)",8,12,9,25,"tubo","Tubo de PCR 0,2 mL"],
+ ["vial50","Rack de vials 2 mL (5×10)",5,10,13,40,"vial","Vial âmbar 2 mL"],
+ ["vial4","Rack de vials 4 mL (5×10)",5,10,17,50,"vial","Vial 4 mL"],
+ ["cint","Caixa de vials de cintilação 20 mL (5×5)",5,5,30,62,"vial","Vial de cintilação 20 mL"],
+ ["f15","Rack de Falcon 15 mL (4×6)",4,6,20,120,"falcon","Falcon 15 mL"],
+ ["f50","Rack de Falcon 50 mL (3×4)",3,4,32,115,"falcon","Falcon 50 mL"],
+ ["p6","Placa de 6 poços (2×3)",2,3,39,20,"poco","Poço de placa"],
+ ["p12","Placa de 12 poços (3×4)",3,4,26,20,"poco","Poço de placa"],
+ ["p24","Placa de 24 poços (4×6)",4,6,19.3,20,"poco","Poço de placa"],
+ ["p48","Placa de 48 poços (6×8)",6,8,13,20,"poco","Poço de placa"],
+ ["p96","Placa de 96 poços (8×12)",8,12,9,14,"poco","Poço de placa"],
+ ["p384","Placa de 384 poços (16×24)",16,24,4.5,14,"poco","Poço de placa"],
+ ["cane","Cryocane de azoto (6 tubos)",6,1,13,50,"tubo","Criotubo 2 mL"],
+ ["saco","Saco ou caixa sem posições fixas (1×20)",1,20,15,50,"tubo","Saco"],
+ ["outro","Outro formato (escolher linhas e colunas)",0,0,14,50,"tubo",""]
+];
+function recDe(cx){var k=cx.kind,r=RECIP.filter(function(x){return x[0]===k})[0];if(r&&k!=="outro")return r;
+  if(!k){var m=RECIP.filter(function(x){return x[2]===nR(cx)&&x[3]===nC(cx)&&/^crio/.test(x[0])})[0];if(m)return m}
+  return ["outro","Outro formato",nR(cx),nC(cx),14,50,"tubo",""]}
 function divNome(eq){return eq&&eq.kind==="LN2"?"Canister":"Prateleira"}
 function divAbr(eq){return eq&&eq.kind==="LN2"?"Can.":"Prat."}
 function nomeEq(id){var e=eqDe(id);return e?e.name:"Sem equipamento"}
@@ -299,9 +341,9 @@ $$("[data-nav]").forEach(function(b){b.onclick=function(){ir({n:b.dataset.nav})}
 function ir(v){if(temEdicoes()&&!(v.n==="box"&&v.id===S.v.id)){if(!confirm("Há alterações na tabela por guardar. Sair sem guardar?"))return;S.edit={}}
   S.v=v;if(v.n!=="box")S.edit={};S.hl=v.hl||null;window.scrollTo(0,0);render()}
 function render(){
-  var tab=S.v.n==="eq"||S.v.n==="box"?"home":S.v.n;
+  var tab=S.v.n==="eq"||S.v.n==="box"||S.v.n==="3d"?"home":S.v.n;
   $$("[data-nav]").forEach(function(b){if(b.dataset.nav===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  var f={home:vHome,eq:vEq,box:vBox,search:vSearch,hist:vHist,defs:vDefs}[S.v.n]||vHome;
+  var f={home:vHome,eq:vEq,box:vBox,"3d":vTres,search:vSearch,hist:vHist,defs:vDefs}[S.v.n]||vHome;
   f();renderSave();
 }
 
@@ -319,7 +361,7 @@ function vHome(){
   var eqs=S.d.eqs.slice().sort(function(a,b){return (+a.order||99)-(+b.order||99)});
   var at=ativos();
   var h='<div class="qbar"><input id="hq" type="search" placeholder="Procurar tubo, caixa, origem, projecto…" autocomplete="off"></div>';
-  h+='<h2 class="pt">Arcas e frigoríficos</h2><p class="intro">Toca num equipamento para ver as prateleiras e as caixas.</p><div class="eqs">';
+  h+='<div class="row" style="align-items:flex-start"><div class="sp"><h2 class="pt">Arcas e frigoríficos</h2><p class="intro">Toca num equipamento para ver as prateleiras e as caixas.</p></div><button id="bH3" class="primary" style="display:flex;gap:6px;align-items:center">'+ico("cubo")+'Ver em 3D</button></div><div class="eqs">';
   eqs.forEach(function(e){var cs=caixasDe(e.id),n=at.filter(function(a){var c=cxDe(a.box);return c&&c.eq===e.id}).length;
     h+='<button class="eq" data-eq="'+esc(e.id)+'">'+eqSvg(e)+'<span><b>'+esc(e.name)+'</b>'+(tempTxt(e)?'<span class="temp">'+esc(tempTxt(e))+'</span>':'')+'<small>'+cs.length+' caixa'+(cs.length===1?'':'s')+' · '+n+' tubo'+(n===1?'':'s')+'</small>'+(e.place?'<small>'+esc(e.place)+'</small>':'')+'</span></button>'});
   h+='<button class="eq add" id="bEqNovo">'+ico("mais")+'Juntar equipamento</button></div>';
@@ -331,6 +373,7 @@ function vHome(){
   $("#hq").oninput=function(){if(this.value.trim().length>=2){S.q=this.value;ir({n:"search"});var i=$("#sq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}};
   $$("[data-eq]").forEach(function(b){b.onclick=function(){ir({n:"eq",id:b.dataset.eq})}});
   $("#bEqNovo").onclick=function(){formEq(null)};
+  $("#bH3").onclick=function(){ir({n:"3d"})};
   ligarItens();
 }
 
@@ -339,7 +382,7 @@ function vEq(){
   var e=eqDe(S.v.id);if(!e){ir({n:"home"});return}
   var n=Math.max(1,parseInt(e.shelves,10)||1),cs=caixasDe(e.id),at=ativos();
   var h='<div class="crumbs"><button data-go="home">Arcas</button>›<span>'+esc(e.name)+'</span></div>';
-  h+='<div class="bhead"><span style="width:44px;flex:none">'+eqSvg(e).replace('<svg ','<svg style="width:44px;height:62px" ')+'</span><div class="sp"><h2>'+esc(e.name)+'</h2><small>'+esc([tempTxt(e),e.place].filter(Boolean).join(" · "))+'</small>'+(e.notes?'<small>'+esc(e.notes)+'</small>':'')+'</div><button id="bEqEd">'+ico("lapis")+'Editar</button></div>';
+  h+='<div class="bhead"><span style="width:44px;flex:none">'+eqSvg(e).replace('<svg ','<svg style="width:44px;height:62px" ')+'</span><div class="sp"><h2>'+esc(e.name)+'</h2><small>'+esc([tempTxt(e),e.place].filter(Boolean).join(" · "))+'</small>'+(e.notes?'<small>'+esc(e.notes)+'</small>':'')+'</div><button id="bEq3">'+ico("cubo")+'3D</button><button id="bEqEd">'+ico("lapis")+'Editar</button></div>';
   for(var s=1;s<=n;s++){
     var dc=cs.filter(function(c){return String(c.shelf)===String(s)});
     h+='<section class="shelf"><div class="shh"><b>'+divNome(e)+' '+s+'</b><small>'+dc.length+' caixa'+(dc.length===1?'':'s')+'</small><button data-novacx="'+s+'">'+ico("mais")+'Caixa</button></div><div class="boxes">'+(dc.length?dc.map(function(c){return tileCx(c,at)}).join(""):'<span class="vazio">Sem caixas.</span>')+'</div></section>';
@@ -349,6 +392,7 @@ function vEq(){
   $("#main").innerHTML=h;
   ligarCrumbs();
   $("#bEqEd").onclick=function(){formEq(e)};
+  $("#bEq3").onclick=function(){ir({n:"3d",eq:e.id})};
   $$("[data-novacx]").forEach(function(b){b.onclick=function(){formCx(null,{eq:e.id,shelf:b.dataset.novacx})}});
   $$("[data-cx]").forEach(function(b){b.onclick=function(){ir({n:"box",id:b.dataset.cx})}});
 }
@@ -362,8 +406,8 @@ function vBox(){
   var e=eqDe(cx.eq),tub=tubosDe(cx.id),mapa={};tub.forEach(function(a){mapa[String(a.pos).toUpperCase()]=a});
   var tot=nR(cx)*nC(cx);
   var h='<div class="crumbs"><button data-go="home">Arcas</button>›'+(e?'<button data-go="eq:'+esc(e.id)+'">'+esc(e.name)+'</button>›<span>'+divAbr(e)+' '+esc(cx.shelf)+'</span>':'<span>Sem equipamento</span>')+'</div>';
-  h+='<div class="bhead" style="--c:'+esc(cx.color||"#1f5a85")+'"><span class="swatch"></span><div class="sp"><h2>'+esc(cx.name||cx.id)+'</h2><small>'+esc(caminho(cx))+'</small><small class="mono">'+esc(cx.id)+' · '+nR(cx)+'×'+nC(cx)+' · '+tub.length+'/'+tot+' ocupados</small></div></div>';
-  h+='<div class="tools"><span class="seg"><button data-mode="grid" aria-pressed="'+(S.mode==="grid")+'">'+ico("grid")+'Grelha</button><button data-mode="table" aria-pressed="'+(S.mode==="table")+'">'+ico("tab")+'Tabela</button></span><button id="bSerie">'+ico("serie")+'Em série</button><button id="bEtq">'+ico("qr")+'Etiqueta</button><button id="bCxEd">'+ico("lapis")+'Editar</button></div>';
+  h+='<div class="bhead" style="--c:'+esc(cx.color||"#1f5a85")+'"><span class="swatch"></span><div class="sp"><h2>'+esc(cx.name||cx.id)+'</h2><small>'+esc(caminho(cx))+'</small><small class="mono">'+esc(cx.id)+' · '+nR(cx)+'×'+nC(cx)+' · '+tub.length+'/'+tot+' ocupados</small><small>'+esc(recDe(cx)[1])+'</small></div></div>';
+  h+='<div class="tools"><span class="seg"><button data-mode="grid" aria-pressed="'+(S.mode==="grid")+'">'+ico("grid")+'Grelha</button><button data-mode="table" aria-pressed="'+(S.mode==="table")+'">'+ico("tab")+'Tabela</button></span><button id="bSerie">'+ico("serie")+'Em série</button><button id="bEtq">'+ico("qr")+'Etiqueta</button><button id="bCxEd">'+ico("lapis")+'Editar</button><button id="bCx3">'+ico("cubo")+'3D</button></div>';
   if(S.mov){var am=amDe(S.mov);if(am){
     h+='<div class="banner"><span>A mudar <b>'+esc(am.name)+'</b>'+(am.box===cx.id?' ('+esc(am.pos)+')':' de '+esc((cxDe(am.box)||{}).name||"")+' '+esc(am.pos))+'. Toca numa posição livre.</span><select id="movCx"><option value="">Ir para outra caixa…</option>'+S.d.caixas.filter(function(c){return c.id!==cx.id}).map(function(c){return '<option value="'+esc(c.id)+'">'+esc((c.name||c.id)+" · "+caminho(c))+'</option>'}).join("")+'</select><button id="movNo">Cancelar</button></div>'}else S.mov=null}
   var tipos={};tub.forEach(function(a){tipos[a.type||"Sem tipo"]=(tipos[a.type||"Sem tipo"]||0)+1});
@@ -385,6 +429,7 @@ function vBox(){
   $("#bSerie").onclick=function(){formSerie(cx)};
   $("#bEtq").onclick=function(){folhaEtiqueta([cx])};
   $("#bCxEd").onclick=function(){formCx(cx)};
+  $("#bCx3").onclick=function(){ir({n:"3d",eq:cx.eq,box:cx.id})};
   if($("#movNo"))$("#movNo").onclick=function(){S.mov=null;render()};
   if($("#movCx"))$("#movCx").onchange=function(){if(this.value)ir({n:"box",id:this.value})};
   $$(".cell").forEach(function(b){b.onclick=function(){var p=b.dataset.pos,a=mapa[p];
@@ -397,12 +442,13 @@ function vBox(){
 }
 
 /* ---------- tabela com sugestões em série ---------- */
-var TCOLS=[["name","Nome"],["type","Tipo"],["origin","Origem"],["conc","Conc."],["unit","Unid."],["medium","Solvente/meio"],["date","Congelado"],["project","Projecto"],["notes","Notas"]];
+var TCOLS=[["name","Nome"],["type","Tipo"],["origin","Origem"],["conc","Conc."],["unit","Unid."],["medium","Solvente/meio"],["date","Congelado"],["project","Projecto"],["vessel","Recipiente"],["notes","Notas"]];
 function temEdicoes(){return Object.keys(S.edit).length>0}
 function valT(mapa,p,k){var e=S.edit[p];if(e&&k in e)return e[k];var a=mapa[p];return a?(a[k]||""):""}
 function tabela(cx,mapa){
   var ps=posicoes(cx),tipos=S.d.defs.tipos.map(function(t){return t.name});
   var h='<datalist id="dlU">'+S.d.defs.unidades.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlM">'+S.d.defs.meios.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlP">'+S.d.defs.projectos.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>';
+  h+=dlRec("dlR");
   h+='<div class="tbl"><table><thead><tr><th>Pos.</th>'+TCOLS.map(function(c){return '<th>'+c[1]+'</th>'}).join("")+'</tr></thead><tbody>';
   var prev=null;
   ps.forEach(function(p){
@@ -414,7 +460,7 @@ function tabela(cx,mapa){
       if(k==="name"&&!nome&&prev){h+='<td><button class="sug" data-sug="'+p+'">+ '+esc(proxNome(prev))+'</button></td>';return}
       if(k==="type")h+='<td><select data-k="type" data-p="'+p+'"><option value=""></option>'+tipos.concat(v&&tipos.indexOf(v)<0?[v]:[]).map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join("")+'</select></td>';
       else if(k==="date")h+='<td><input type="date" data-k="date" data-p="'+p+'" value="'+esc(v)+'"></td>';
-      else h+='<td><input data-k="'+k+'" data-p="'+p+'" value="'+esc(v)+'"'+(k==="unit"?' list="dlU" class="w-s"':k==="conc"?' class="w-s" inputmode="decimal"':k==="medium"?' list="dlM"':k==="project"?' list="dlP"':'')+'></td>'});
+      else h+='<td><input data-k="'+k+'" data-p="'+p+'" value="'+esc(v)+'"'+(k==="unit"?' list="dlU" class="w-s"':k==="conc"?' class="w-s" inputmode="decimal"':k==="medium"?' list="dlM"':k==="project"?' list="dlP"':k==="vessel"?' list="dlR"':'')+'></td>'});
     h+='</tr>';prev=nome||null;
   });
   return h+'</tbody></table></div><p class="muted" style="font-size:14px">Escreve directamente nas células. Numa linha vazia a seguir a um tubo aparece a sugestão do nome seguinte da série. Toca nela para copiar o resto da linha de cima. Também podes colar várias linhas do Excel de uma vez numa célula.</p><div class="tools"><button id="tCopia">Copiar tabela para o Excel</button></div>';
@@ -515,6 +561,7 @@ function vDefs(){
   h+='<label>Projectos (separados por vírgulas)<input id="dProj" value="'+esc(D.projectos.join(", "))+'"></label>';
   h+='<label>Unidades de concentração<input id="dUni" value="'+esc(D.unidades.join(", "))+'"></label>';
   h+='<label>Solventes e meios<input id="dMeio" value="'+esc(D.meios.join(", "))+'"></label>';
+  h+='<label>Recipientes (criotubos, eppendorfs, vials…)<input id="dRec" value="'+esc((D.recipientes||[]).join(", "))+'"></label>';
   h+='<div><button class="primary" id="dSave">Guardar definições</button></div></div></section>';
   h+='<section class="shelf"><div class="shh"><b>Etiquetas QR</b></div><div style="padding:12px"><p class="muted" style="margin:0 0 10px;font-size:15px">Uma folha A4 com 12 etiquetas por página, para recortar e colar nas tampas.</p><button id="dEtq">'+ico("qr")+' Etiquetas de todas as caixas</button></div></section>';
   h+='<section class="shelf"><div class="shh"><b>Dados e acesso</b></div><div style="padding:12px;display:flex;flex-direction:column;gap:10px"><a href="'+esc(S.d.folha)+'" target="_blank" rel="noopener">Abrir a folha Criocaixas no Drive</a><div class="row"><input id="dPin" type="password" placeholder="Código novo" style="flex:1"><button id="dPinOk">Mudar código</button></div><div><button class="danger" id="dSair">Sair neste telemóvel</button></div></div></section>';
@@ -525,7 +572,7 @@ function vDefs(){
   $("#dSave").onclick=function(){
     var tipos=$$("#tiposBox .row").map(function(r){var n=r.querySelector("input[type=text]").value.trim().replace(/[|=]/g," ");return n?n+"="+r.querySelector("input[type=color]").value:""}).filter(Boolean);
     if(!tipos.length){toast("Deixa pelo menos um tipo.");return}
-    prog("A guardar…");call("guardarDefinicoes",S.pin,{tipos:tipos.join(" | "),projectos:$("#dProj").value,unidades:$("#dUni").value,meios:$("#dMeio").value}).then(function(d){prog("");upd(d);toast("Definições guardadas.")}).catch(erro)};
+    prog("A guardar…");call("guardarDefinicoes",S.pin,{tipos:tipos.join(" | "),projectos:$("#dProj").value,unidades:$("#dUni").value,meios:$("#dMeio").value,recipientes:$("#dRec").value}).then(function(d){prog("");upd(d);toast("Definições guardadas.")}).catch(erro)};
   $("#dEtq").onclick=function(){if(!S.d.caixas.length){toast("Ainda não há caixas.");return}folhaEtiqueta(S.d.caixas.slice().sort(function(a,b){return caminho(a).localeCompare(caminho(b),"pt",{numeric:true})}))};
   $("#dPinOk").onclick=function(){var n=$("#dPin").value.trim();if(n.length<4){toast("Pelo menos 4 caracteres.");return}
     prog("A mudar…");call("mudarCodigo",S.pin,n).then(function(){prog("");S.pin=n;guardaLS("cc-pin",n);$("#dPin").value="";toast("Código mudado.")}).catch(erro)};
@@ -550,7 +597,7 @@ function fecharFolha(){$("#sheetHost").innerHTML="";document.removeEventListener
 /* ficha de um tubo */
 function ficha(a){
   var cx=cxDe(a.box);
-  var campos=[["Tipo",a.type],["Origem",a.origin],["Concentração",a.conc?(a.conc+" "+(a.unit||"")).trim():""],["Solvente ou meio",a.medium],["Volume",a.vol],["Congelado em",fmtD(a.date)],["Validade",fmtD(a.exp)],["Projecto",a.project],["Notas",a.notes],["Retirado em",a.status==="Fora"||a.status==="Gasta"?a.outAt:""],["Código",a.id]];
+  var campos=[["Tipo",a.type],["Origem",a.origin],["Concentração",a.conc?(a.conc+" "+(a.unit||"")).trim():""],["Solvente ou meio",a.medium],["Recipiente",a.vessel],["Volume",a.vol],["Congelado em",fmtD(a.date)],["Validade",fmtD(a.exp)],["Projecto",a.project],["Notas",a.notes],["Retirado em",a.status==="Fora"||a.status==="Gasta"?a.outAt:""],["Código",a.id]];
   var h='<h3 style="--t:'+esc(corTipo(a.type))+'"><span class="dot"></span>'+esc(a.name)+(a.status==="Fora"?'<span class="pill warn">Fora da caixa</span>':a.status==="Gasta"?'<span class="pill">Gasto</span>':'')+'</h3>';
   h+='<p class="sub">'+(cx?'<b class="mono">'+esc(a.pos)+'</b> · '+esc(cx.name||cx.id)+' · '+esc(caminho(cx)):'Sem caixa')+'</p>';
   h+='<dl class="ficha">'+campos.filter(function(c){return c[1]}).map(function(c){return '<dt>'+c[0]+'</dt><dd>'+esc(c[1])+'</dd>'}).join("")+'</dl>';
@@ -573,6 +620,7 @@ function estadoTubo(a,st,quando,txt){prog("A guardar…");
 
 /* formulário de um tubo */
 function opcoesTipo(v){var ts=S.d.defs.tipos.map(function(t){return t.name});if(v&&ts.indexOf(v)<0)ts.push(v);return ts.map(function(t){return '<option'+(t===v?' selected':'')+'>'+esc(t)+'</option>'}).join("")}
+function dlRec(id){return '<datalist id="'+id+'">'+(S.d.defs.recipientes||[]).map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>'}
 function livres(cx,exceto){var m={};tubosDe(cx.id).forEach(function(a){if(a.id!==exceto)m[String(a.pos).toUpperCase()]=1});return posicoes(cx).filter(function(p){return !m[p]})}
 function formTubo(a,pre){
   var o=a?Object.assign({},a):Object.assign({type:(S.d.defs.tipos[0]||{}).name||"",date:hojeISO(),status:""},pre||{});
@@ -583,14 +631,15 @@ function formTubo(a,pre){
   h+='<label>Tipo<select id="tT">'+opcoesTipo(o.type)+'</select></label><label>Posição<select id="tP">'+ps.map(function(p){return '<option'+(p===o.pos?' selected':'')+'>'+p+'</option>'}).join("")+'</select></label>';
   h+='<label class="full">Origem (campanha, estirpe, fornecedor)<input id="tO" value="'+esc(o.origin||"")+'"></label>';
   h+='<label>Concentração<input id="tC" inputmode="decimal" value="'+esc(o.conc||"")+'"></label><label>Unidade<input id="tU" list="dlU2" value="'+esc(o.unit||"")+'"></label>';
-  h+='<label>Solvente ou meio<input id="tM" list="dlM2" value="'+esc(o.medium||"")+'"></label><label>Volume<input id="tV" value="'+esc(o.vol||"")+'" placeholder="ex.: 1,5 mL"></label>';
+  h+='<label>Recipiente<input id="tR" list="dlR2" value="'+esc(o.vessel!=null&&o.vessel!==""?o.vessel:(a?"":recDe(cx)[7]))+'"></label><label>Volume<input id="tV" value="'+esc(o.vol||"")+'" placeholder="ex.: 1,5 mL"></label>';
+  h+='<label class="full">Solvente ou meio<input id="tM" list="dlM2" value="'+esc(o.medium||"")+'"></label>'+dlRec("dlR2");
   h+='<label>Congelado em<input id="tD" type="date" value="'+esc(o.date||"")+'"></label><label>Validade<input id="tE" type="date" value="'+esc(o.exp||"")+'"></label>';
   h+='<label class="full">Projecto<input id="tJ" list="dlP2" value="'+esc(o.project||"")+'"></label>';
   h+='<label class="full">Notas<textarea id="tX">'+esc(o.notes||"")+'</textarea></label></div>';
   h+='<datalist id="dlU2">'+S.d.defs.unidades.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlM2">'+S.d.defs.meios.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlP2">'+S.d.defs.projectos.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>';
   h+='<div class="acts"><button id="tNo">Cancelar</button><span class="sp"></span>'+(a?'':'<button id="tMais">Guardar e seguinte</button>')+'<button class="primary" id="tOk">Guardar</button></div>';
   folha(h,function(){
-    function ler(){return {id:a?a.id:undefined,box:cx.id,pos:$("#tP").value,name:$("#tN").value.trim(),type:$("#tT").value,origin:$("#tO").value.trim(),conc:$("#tC").value.trim(),unit:$("#tU").value.trim(),medium:$("#tM").value.trim(),vol:$("#tV").value.trim(),date:$("#tD").value,exp:$("#tE").value,project:$("#tJ").value.trim(),notes:$("#tX").value.trim(),status:o.status||""}}
+    function ler(){return {id:a?a.id:undefined,box:cx.id,pos:$("#tP").value,name:$("#tN").value.trim(),type:$("#tT").value,origin:$("#tO").value.trim(),conc:$("#tC").value.trim(),unit:$("#tU").value.trim(),medium:$("#tM").value.trim(),vessel:$("#tR").value.trim(),vol:$("#tV").value.trim(),date:$("#tD").value,exp:$("#tE").value,project:$("#tJ").value.trim(),notes:$("#tX").value.trim(),status:o.status||""}}
     function gravar(seguinte){var x=ler();if(!x.name){toast("Falta o nome.");$("#tN").focus();return}if(!x.id)delete x.id;
       prog("A guardar…");call("guardarAmostras",S.pin,[x]).then(function(d){prog("");S.hl=x.pos;upd(d);
         if(seguinte){var c2=cxDe(cx.id),lv=livres(c2),ord=posicoes(c2),i=ord.indexOf(x.pos),nx=null;for(var k=i+1;k<ord.length;k++)if(lv.indexOf(ord[k])>=0){nx=ord[k];break}
@@ -612,6 +661,7 @@ function formSerie(cx){
   h+='<label class="full">Origem (campanha, estirpe, fornecedor)<input id="sOr"></label>';
   h+='<label>Concentração<input id="sC" inputmode="decimal"></label><label>Unidade<input id="sU" list="dlU3"></label>';
   h+='<label>Solvente ou meio<input id="sM" list="dlM3"></label><label>Congelado em<input id="sD" type="date" value="'+hojeISO()+'"></label>';
+  h+='<label class="full">Recipiente<input id="sR" list="dlR3" value="'+esc(recDe(cx)[7])+'"></label>'+dlRec("dlR3");
   h+='<p class="full muted" id="sPrev" style="margin:0;font-size:14px"></p></div>';
   h+='<datalist id="dlU3">'+S.d.defs.unidades.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlM3">'+S.d.defs.meios.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlP3">'+S.d.defs.projectos.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>';
   h+='<div class="acts"><button id="sNo">Cancelar</button><span class="sp"></span><button class="primary" id="sOk">Juntar</button></div>';
@@ -624,7 +674,7 @@ function formSerie(cx){
     ["sN","sP","sQ","sO"].forEach(function(k){$("#"+k).oninput=$("#"+k).onchange=prev});
     $("#sNo").onclick=fecharFolha;
     $("#sOk").onclick=function(){var n=$("#sN").value.trim();if(!n){toast("Falta o primeiro nome.");return}
-      var comum={box:cx.id,type:$("#sT").value,project:$("#sJ").value.trim(),origin:$("#sOr").value.trim(),conc:$("#sC").value.trim(),unit:$("#sU").value.trim(),medium:$("#sM").value.trim(),date:$("#sD").value,status:""};
+      var comum={box:cx.id,type:$("#sT").value,project:$("#sJ").value.trim(),origin:$("#sOr").value.trim(),conc:$("#sC").value.trim(),unit:$("#sU").value.trim(),medium:$("#sM").value.trim(),vessel:$("#sR").value.trim(),date:$("#sD").value,status:""};
       var lista=plano().map(function(p){return Object.assign({},comum,p)});
       prog("A juntar "+lista.length+"…");
       call("guardarAmostras",S.pin,lista,lista.length+" tubos em série em "+(cx.name||cx.id)+": "+lista[0].name+" a "+lista[lista.length-1].name).then(function(d){prog("");fecharFolha();upd(d);toast(lista.length+" tubos juntados.")}).catch(erro)};
@@ -655,13 +705,13 @@ function formEq(e){
 var CORES=["#e0559b","#2f6fb3","#3c8d4f","#e0a020","#c4572a","#8a5bb5","#2a9d8f","#6b7785"];
 function formCx(c,pre){
   var o=c?Object.assign({},c):Object.assign({rows:"9",cols:"9",color:CORES[S.d.caixas.length%CORES.length]},pre||{});
-  var fmt=o.rows==="9"&&o.cols==="9"?"9":o.rows==="10"&&o.cols==="10"?"10":"x";
+  var fmt=c?recDe(c)[0]:(o.kind||"crio81");
   var h='<h3>'+(c?"Editar caixa":"Caixa nova")+'</h3><div class="form" style="margin-top:10px">';
   h+='<label class="full">Nome<input id="cN" value="'+esc(o.name||"")+'" placeholder="ex.: SPE campanha Março 2026" autofocus></label>';
   h+='<label>Equipamento<select id="cE">'+S.d.eqs.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===o.eq?' selected':'')+'>'+esc(e.name)+'</option>'}).join("")+'</select></label><label><span id="cSl">Prateleira</span><select id="cS"></select></label>';
   h+='<label class="full">Lugar dentro da prateleira (opcional)<input id="cL" value="'+esc(o.spot||"")+'" placeholder="ex.: Rack 3, gaveta 2"></label>';
-  h+='<label>Formato<select id="cF"><option value="9"'+(fmt==="9"?" selected":"")+'>9×9 (81 tubos)</option><option value="10"'+(fmt==="10"?" selected":"")+'>10×10 (100 tubos)</option><option value="x"'+(fmt==="x"?" selected":"")+'>Outro</option></select></label>';
-  h+='<span class="row" id="cRC"'+(fmt==="x"?'':' hidden')+'><label style="flex:1">Linhas<input id="cR" type="number" min="1" max="26" value="'+esc(o.rows)+'"></label><label style="flex:1">Colunas<input id="cC" type="number" min="1" max="20" value="'+esc(o.cols)+'"></label></span>';
+  h+='<label class="full">Formato<select id="cF">'+RECIP.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===fmt?' selected':'')+'>'+esc(x[1])+'</option>'}).join("")+'</select></label>';
+  h+='<span class="row full" id="cRC"'+(fmt==="outro"?'':' hidden')+'><label style="flex:1">Linhas<input id="cR" type="number" min="1" max="26" value="'+esc(o.rows)+'"></label><label style="flex:1">Colunas<input id="cC" type="number" min="1" max="20" value="'+esc(o.cols)+'"></label></span>';
   h+='<div class="full"><span class="muted" style="font-size:14px">Cor da caixa</span><div class="pal" id="cPal">'+CORES.map(function(k){return '<button type="button" data-cor="'+k+'" style="--c:'+k+'" aria-label="Cor '+k+'" aria-pressed="'+(k===o.color)+'"></button>'}).join("")+'<input type="color" id="cK" value="'+esc(/^#[0-9a-f]{6}$/i.test(o.color)?o.color:"#2f6fb3")+'" aria-label="Outra cor"></div></div>';
   h+='<label class="full">Notas<textarea id="cX">'+esc(o.notes||"")+'</textarea></label></div>';
   h+='<div class="acts">'+(c?'<button class="danger" id="cDel">Apagar</button>':'')+'<span class="sp"></span><button id="cNo">Cancelar</button><button class="primary" id="cOk">Guardar</button></div>';
@@ -669,12 +719,12 @@ function formCx(c,pre){
     var cor=o.color;
     function divs(){var e=eqDe($("#cE").value),n=Math.max(1,parseInt(e&&e.shelves,10)||1),v=String(o.shelf||"1");$("#cSl").textContent=divNome(e);$("#cS").innerHTML=Array.apply(null,Array(n)).map(function(_,i){return '<option'+(String(i+1)===v?' selected':'')+'>'+(i+1)+'</option>'}).join("")}
     divs();$("#cE").onchange=function(){o.shelf=$("#cS").value;divs()};
-    $("#cF").onchange=function(){var f=this.value;$("#cRC").hidden=f!=="x";if(f!=="x"){$("#cR").value=f;$("#cC").value=f}};
+    $("#cF").onchange=function(){var f=this.value,x=RECIP.filter(function(y){return y[0]===f})[0];$("#cRC").hidden=f!=="outro";if(f!=="outro"){$("#cR").value=x[2];$("#cC").value=x[3]}};
     $$("[data-cor]").forEach(function(b){b.onclick=function(){cor=b.dataset.cor;$$("[data-cor]").forEach(function(x){x.setAttribute("aria-pressed",x===b)});$("#cK").value=cor}});
     $("#cK").oninput=function(){cor=this.value;$$("[data-cor]").forEach(function(x){x.setAttribute("aria-pressed","false")})};
     $("#cNo").onclick=fecharFolha;
-    $("#cOk").onclick=function(){var f=$("#cF").value,r=f==="x"?$("#cR").value:f,cc=f==="x"?$("#cC").value:f;
-      var x={id:c?c.id:undefined,name:$("#cN").value.trim(),eq:$("#cE").value,shelf:$("#cS").value,spot:$("#cL").value.trim(),rows:String(r),cols:String(cc),color:cor,notes:$("#cX").value.trim()};
+    $("#cOk").onclick=function(){var f=$("#cF").value,x=RECIP.filter(function(y){return y[0]===f})[0],r=f==="outro"?$("#cR").value:x[2],cc=f==="outro"?$("#cC").value:x[3];
+      var x={id:c?c.id:undefined,name:$("#cN").value.trim(),eq:$("#cE").value,shelf:$("#cS").value,spot:$("#cL").value.trim(),rows:String(r),cols:String(cc),color:cor,notes:$("#cX").value.trim(),kind:f};
       if(!x.name){toast("Falta o nome.");return}if(!x.id)delete x.id;
       prog("A guardar…");call("guardarCaixa",S.pin,x).then(function(d){prog("");fecharFolha();S.d=d;if(!c&&d.ultimo){S.mode="grid";ir({n:"box",id:d.ultimo})}else render()}).catch(erro)};
     if($("#cDel"))$("#cDel").onclick=function(){if(!confirm("Apagar a caixa «"+(c.name||c.id)+"»?"))return;prog("A apagar…");call("apagarCaixa",S.pin,c.id).then(function(d){prog("");fecharFolha();S.v={n:"eq",id:c.eq};upd(d)}).catch(erro)};
@@ -747,6 +797,253 @@ function lerQR(file){
         var cv=document.createElement("canvas");cv.width=w;cv.height=h;var g=cv.getContext("2d");g.drawImage(bmp,0,0,w,h);
         var q=jsQR(g.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"attemptBoth"});if(q)res=q.data}
       return res})});
+}
+
+/* ---------- 3D: arcas, prateleiras, caixas e tubos ---------- */
+var T3={r:null,scene:null,cam:null,ctl:null,root:null,picks:[],anims:[],raf:0,loading:null,key:""};
+var URL3=["https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/three.js\/r128\/three.min.js","https:\/\/cdn.jsdelivr.net\/npm\/three@0.128.0\/examples\/js\/controls\/OrbitControls.js"];
+var REDUZ=false;try{REDUZ=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+function carregaScript(u){return new Promise(function(res,rej){var s=document.createElement("script");s.src=u;s.onload=res;s.onerror=function(){rej(new Error("Não consegui carregar o 3D. Verifica a internet."))};document.head.appendChild(s)})}
+function carrega3D(){if(window.THREE&&THREE.OrbitControls)return Promise.resolve();if(!T3.loading)T3.loading=carregaScript(URL3[0]).then(function(){return carregaScript(URL3[1])}).catch(function(e){T3.loading=null;throw e});return T3.loading}
+
+function vTres(){
+  $("#main").innerHTML='<div class="crumbs" id="t3c"></div><div class="t3" id="t3w"><div class="t3load">A preparar o 3D…</div><div class="t3bar"><button id="t3Back">‹ Voltar</button><span class="sp"></span><button id="t3Grid" hidden>'+ico("grid")+'Grelha</button><button id="t3Vista" aria-label="Repor a vista">Repor vista</button></div><p class="t3tip" id="t3tip"></p></div>';
+  $("#t3Back").onclick=voltar3D;
+  $("#t3Grid").onclick=function(){S.mode="grid";ir({n:"box",id:S.v.box})};
+  $("#t3Vista").onclick=function(){T3.key="";mostra3D()};
+  carrega3D().then(function(){if(!$("#t3w"))return;inic3D();mostra3D()}).catch(function(e){var l=$("#t3w .t3load");if(l)l.textContent=e.message});
+}
+function voltar3D(){if(S.v.box)ir({n:"3d",eq:S.v.eq});else if(S.v.eq)ir({n:"3d"});else ir({n:"home"})}
+function inic3D(){
+  if(!T3.r){
+    T3.r=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    T3.r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+    T3.r.outputEncoding=THREE.sRGBEncoding;
+    T3.scene=new THREE.Scene();
+    T3.cam=new THREE.PerspectiveCamera(40,1,0.01,60);
+    T3.cam.position.set(0,2.6,5);
+    T3.ctl=new THREE.OrbitControls(T3.cam,T3.r.domElement);
+    T3.ctl.enableDamping=true;T3.ctl.dampingFactor=.12;T3.ctl.maxPolarAngle=Math.PI*.495;T3.ctl.minDistance=.12;T3.ctl.maxDistance=16;T3.ctl.screenSpacePanning=true;
+    T3.scene.add(new THREE.HemisphereLight(0xffffff,0x7d8c99,.9));
+    var dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(3,6,5);T3.scene.add(dl);
+    var cv=T3.r.domElement;cv.className="t3cv";
+    var dn=null;
+    cv.addEventListener("pointerdown",function(e){dn={x:e.clientX,y:e.clientY,t:Date.now()}});
+    cv.addEventListener("pointerup",function(e){if(dn&&Math.abs(e.clientX-dn.x)+Math.abs(e.clientY-dn.y)<10&&Date.now()-dn.t<700)toque3D(e);dn=null});
+    window.addEventListener("resize",tam3D);
+  }
+  var w=$("#t3w"),l=w.querySelector(".t3load");if(l)l.remove();
+  w.insertBefore(T3.r.domElement,w.firstChild);
+  tam3D();if(!T3.raf)ciclo3D();
+}
+function tam3D(){var w=$("#t3w");if(!T3.r||!w)return;var W=w.clientWidth,H=w.clientHeight;T3.r.setSize(W,H);T3.cam.aspect=W/Math.max(1,H);T3.cam.updateProjectionMatrix()}
+function ciclo3D(){
+  if(!document.body.contains(T3.r.domElement)){T3.raf=0;return}
+  T3.raf=requestAnimationFrame(ciclo3D);
+  var t=performance.now();
+  T3.anims=T3.anims.filter(function(a){if(t<a.t0)return true;var k=Math.min(1,(t-a.t0)/a.d);a.f(1-Math.pow(1-k,3));return k<1});
+  T3.ctl.update();T3.r.render(T3.scene,T3.cam);
+}
+function anima(d,f,atraso,ja){if(REDUZ||ja){f(1);return}f(0);T3.anims.push({t0:performance.now()+(atraso||0),d:d,f:f})}
+function voa(pos,tgt,ja){var p0=T3.cam.position.clone(),t0=T3.ctl.target.clone();anima(750,function(k){T3.cam.position.lerpVectors(p0,pos,k);T3.ctl.target.lerpVectors(t0,tgt,k)},0,ja)}
+function enquadra(tgt,dir,w,h,ja){var v=T3.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(v/2)*T3.cam.aspect);
+  var d=Math.max(h/2/Math.tan(v/2),w/2/Math.tan(hf/2))*1.12;voa(tgt.clone().add(dir.clone().normalize().multiplyScalar(d)),tgt,ja)}
+function libertar(o){o.traverse(function(x){if(x.geometry)x.geometry.dispose();if(x.material){[].concat(x.material).forEach(function(m){if(m.map)m.map.dispose();m.dispose()})}})}
+
+/* materiais e texto */
+function mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(c),roughness:.55,metalness:.05},o||{}))}
+function bloco(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m)}
+function texTxt(linhas,W,H,fundo,cor,tam){
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;var g=cv.getContext("2d");
+  if(fundo){g.fillStyle=fundo;g.fillRect(0,0,W,H)}
+  g.fillStyle=cor;g.textAlign="center";g.textBaseline="middle";
+  linhas=[].concat(linhas).filter(Boolean);
+  linhas.forEach(function(l,i){var f=(i===0?"bold ":"")+(i===0?tam:Math.round(tam*.72))+"px system-ui,sans-serif";g.font=f;var s=String(l);while(s.length>1&&g.measureText(s).width>W*.92)s=s.slice(0,-2)+"…";
+    g.fillText(s,W/2,H/2+(i-(linhas.length-1)/2)*tam*1.05)});
+  var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function rotulo(linhas,larg){var tx=texTxt(linhas,512,160,"rgba(255,255,255,.92)","#13202a",64);var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(larg,larg*160/512,1);sp.renderOrder=5;return sp}
+function pick(o,d){o.userData.pick=d;T3.picks.push(o);return o}
+function hexN(c){return /^#[0-9a-f]{6}$/i.test(c||"")?c:"#1f5a85"}
+
+/* medidas reais (metros) de uma caixa */
+function dimsCx(cx){var r=recDe(cx),p=r[4]/1000;return {r:nR(cx),c:nC(cx),p:p,w:nC(cx)*p+.012,d:nR(cx)*p+.012,h:r[5]/1000+.006,forma:r[6],rec:r}}
+
+/* caixa pequena (dentro da arca), com o nome na frente */
+function caixaPeq(cx){
+  var dm=dimsCx(cx),cor=hexN(cx.color);
+  var lado=mat(cor),topo=mat(new THREE.Color(cor).multiplyScalar(.85));
+  var frente=new THREE.MeshStandardMaterial({map:texTxt([cx.name||cx.id],256,Math.max(64,Math.round(256*dm.h/dm.w)),cor,"#ffffff",Math.max(22,Math.round(110*dm.h/dm.w))),roughness:.6});
+  var m=new THREE.Mesh(new THREE.BoxGeometry(dm.w,dm.h,dm.d),[lado,lado,topo,lado,frente,lado]);
+  return pick(m,{t:"box",id:cx.id,eq:cx.eq});
+}
+/* arruma caixas numa área (largura × profundidade), da frente para trás, e empilha quando enche */
+function arrumar(lista,W,D,y0,alt){
+  var out=[],x=-W/2,z=D/2,lin=0,yb=y0,maxD=0;
+  lista.forEach(function(cx){var dm=dimsCx(cx);
+    if(x+dm.w>W/2+1e-6){x=-W/2;z-=maxD+.008;maxD=0}
+    if(z-dm.d<-D/2-1e-6){x=-W/2;z=D/2;maxD=0;yb+=lin+.006;lin=0}
+    out.push({cx:cx,x:x+dm.w/2,y:yb+dm.h/2,z:z-dm.d/2});x+=dm.w+.008;maxD=Math.max(maxD,dm.d);lin=Math.max(lin,dm.h)});
+  return out;
+}
+
+/* arca, frigorífico ou outro armário com porta */
+function modeloArmario(e,g){
+  var W=.9,H=e.kind==="4"?1.6:1.9,D=.78,t=.035,base=.24;
+  var corp=mat(e.kind==="-80"?"#e3edf6":e.kind==="-20"?"#e8eef3":"#f1f4f2"),dentro=mat("#d6dfe6"),cinz=mat("#b9c4cc");
+  function p(m){pick(m,{t:"eq",id:e.id});g.add(m);return m}
+  var b=p(bloco(W,H,t,corp));b.position.set(0,H/2,-D/2+t/2);
+  b=p(bloco(t,H,D,corp));b.position.set(-W/2+t/2,H/2,0);
+  b=p(bloco(t,H,D,corp));b.position.set(W/2-t/2,H/2,0);
+  b=p(bloco(W,t,D,corp));b.position.set(0,H-t/2,0);
+  b=p(bloco(W,base,D,cinz));b.position.set(0,base/2,0);
+  for(var v=0;v<4;v++){var gr=bloco(W*.8,.012,.01,mat("#8796a2"));gr.position.set(0,.05+v*.045,D/2+.003);g.add(gr)}
+  var n=Math.max(1,parseInt(e.shelves,10)||1),y0=base,y1=H-t,ch=(y1-y0)/n;
+  for(var s=1;s<n;s++){var pr=bloco(W-2*t,.012,D-t-.02,dentro);pr.position.set(0,y0+s*ch,-t/2);g.add(pr)}
+  var cs=caixasDe(e.id);
+  for(s=1;s<=n;s++){
+    var yb=y1-s*ch+.008,lista=cs.filter(function(c){return String(c.shelf)===String(s)});
+    arrumar(lista,W-2*t-.04,D-t-.08,yb,ch).forEach(function(a){var m=caixaPeq(a.cx);m.position.set(a.x,a.y,a.z-t/2);g.add(m);T3.cx[a.cx.id]=m})}
+  /* porta presa à esquerda */
+  var piv=new THREE.Group();piv.position.set(-W/2,0,D/2);g.add(piv);
+  var porta=pick(bloco(W,H-base,.05,corp),{t:"eq",id:e.id});porta.position.set(W/2,base+(H-base)/2,.025);piv.add(porta);
+  var pega=bloco(.03,.38,.035,mat("#8796a2",{metalness:.4}));pega.position.set(W-.08,base+(H-base)*.62,.07);piv.add(pega);
+  var vis=new THREE.Mesh(new THREE.PlaneGeometry(.26,.1),new THREE.MeshBasicMaterial({map:texTxt([tempTxt(e)||e.kind],256,100,"#13202a",e.kind==="4"?"#9ff0c4":"#8cd0ff",54)}));
+  vis.position.set(.2,H-.16,.052);piv.add(vis);
+  g.userData.abre=function(k){piv.rotation.y=-1.95*k};
+  g.userData.topo=H;g.userData.frente=D/2;g.userData.centroY=(y0+y1)/2;
+  return g;
+}
+/* tanque de azoto com torres (canisters) */
+function modeloAzoto(e,g){
+  var R=.42,H=.95,n=Math.max(1,parseInt(e.shelves,10)||1);
+  var metal=mat("#d3dbe1",{metalness:.35,roughness:.35});
+  var corpo=pick(new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,40,1,true),new THREE.MeshStandardMaterial({color:new THREE.Color("#d3dbe1"),metalness:.35,roughness:.35,side:THREE.DoubleSide})),{t:"eq",id:e.id});corpo.position.y=H/2;g.add(corpo);
+  var fundo=new THREE.Mesh(new THREE.CircleGeometry(R,40),metal);fundo.rotation.x=-Math.PI/2;fundo.position.y=.01;g.add(fundo);
+  var aro=new THREE.Mesh(new THREE.TorusGeometry(R,.02,10,40),metal);aro.rotation.x=Math.PI/2;aro.position.y=H;g.add(aro);
+  var tampa=new THREE.Group();g.add(tampa);
+  var tp=pick(new THREE.Mesh(new THREE.CylinderGeometry(R*.98,R*.98,.06,40),mat("#9aa8b3",{metalness:.3})),{t:"eq",id:e.id});tampa.add(tp);
+  var pm=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.08,24),mat("#13202a"));pm.position.y=.07;tampa.add(pm);
+  var vis=new THREE.Mesh(new THREE.PlaneGeometry(.26,.1),new THREE.MeshBasicMaterial({map:texTxt([tempTxt(e)||"LN2"],256,100,"#13202a","#8cd0ff",54)}));vis.position.set(0,H*.62,R+.004);g.add(vis);
+  /* torres */
+  var torres=new THREE.Group();g.add(torres);
+  var lado=Math.ceil(Math.sqrt(n)),pas=.17,cs=caixasDe(e.id);
+  for(var s=1;s<=n;s++){
+    var i=s-1,tx=(i%lado-(lado-1)/2)*pas,tz=(Math.floor(i/lado)-(Math.ceil(n/lado)-1)/2)*pas;
+    var tg=new THREE.Group();tg.position.set(tx,.04,tz);torres.add(tg);
+    var alt=H-.1,aco=mat("#7f8d98",{metalness:.5});[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){var po=bloco(.008,alt,.008,aco);po.position.set(q[0]*.072,alt/2,q[1]*.072);tg.add(po)});
+    var bas=bloco(.15,.006,.15,aco);bas.position.y=-.003;tg.add(bas);
+    var et=rotulo(["Canister "+s],.16);et.position.set(0,alt+.06,0);tg.add(et);
+    var yb=0;cs.filter(function(c){return String(c.shelf)===String(s)}).forEach(function(cx){var m=caixaPeq(cx),dm=dimsCx(cx);var k=Math.min(1,.135/Math.max(dm.w,dm.d));m.scale.set(k,1,k);m.position.set(0,yb+dm.h/2,0);tg.add(m);T3.cx[cx.id]=m;yb+=dm.h+.004});
+  }
+  g.userData.abre=function(k){tampa.position.y=H+.03+.35*k;tampa.position.x=-.85*k;tampa.rotation.z=.6*k;torres.position.y=.05+1.0*k};
+  g.userData.topo=H+.1;g.userData.frente=R;g.userData.centroY=H*.6;
+  return g;
+}
+function modeloEq(e){var g=new THREE.Group();g.userData.eq=e.id;
+  if(e.kind==="LN2")modeloAzoto(e,g);else modeloArmario(e,g);
+  var et=rotulo([e.name,tempTxt(e)],.8);et.position.set(0,g.userData.topo+.22,0);g.add(et);g.userData.rot=et;
+  var sombra=new THREE.Mesh(new THREE.CircleGeometry(.62,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.08}));sombra.rotation.x=-Math.PI/2;sombra.position.y=.002;g.add(sombra);
+  return g}
+
+/* caixa grande, aberta, com os tubos */
+function caixaGrande(cx){
+  var dm=dimsCx(cx),cor=hexN(cx.color),g=new THREE.Group(),p=dm.p,par=.004;
+  var mc=mat(cor),fundoTx=fundoCaixa(cx,dm);
+  var fundo=pick(new THREE.Mesh(new THREE.BoxGeometry(dm.w,.003,dm.d),[mc,mc,new THREE.MeshStandardMaterial({map:fundoTx,roughness:.8}),mc,mc,mc]),{t:"slot",id:cx.id});fundo.position.y=.0015;g.add(fundo);
+  var hw=dm.h*.75;
+  [[0,dm.d/2,dm.w,par],[0,-dm.d/2,dm.w,par],[dm.w/2,0,par,dm.d],[-dm.w/2,0,par,dm.d]].forEach(function(q){var pa=bloco(q[2],hw,q[3],mc);pa.position.set(q[0],hw/2,q[1]);g.add(pa)});
+  /* tampa presa atrás */
+  var piv=new THREE.Group();piv.position.set(0,hw,-dm.d/2);g.add(piv);
+  var lt=texTxt([cx.name||cx.id,caminho(cx)],512,Math.round(512*dm.d/dm.w),cor,"#ffffff",Math.round(60*Math.min(1.4,dm.d/dm.w+.4)));
+  var ltm=new THREE.MeshStandardMaterial({map:lt,roughness:.6}),lc=mat(new THREE.Color(cor).multiplyScalar(.85));
+  var tam=new THREE.Mesh(new THREE.BoxGeometry(dm.w+.004,.004,dm.d+.004),[lc,lc,ltm,lc,lc,lc]);tam.position.set(0,.002,dm.d/2);piv.add(tam);
+  if(dm.forma==="poco"){tam.material=[0,1,2,3,4,5].map(function(){return new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.25,roughness:.1})})}
+  g.userData.abre=function(k){piv.rotation.x=-1.9*k};
+  /* tubos */
+  var mapa={};tubosDe(cx.id).forEach(function(a){mapa[String(a.pos).toUpperCase()]=a});
+  var x0=-dm.w/2+.006+p/2,z0=-dm.d/2+.006+p/2;
+  for(var r=0;r<dm.r;r++)for(var c=0;c<dm.c;c++){var pos=P(r,c),a=mapa[pos];if(!a)continue;
+    var t=tubo3D(a,dm);t.position.set(x0+c*p,0,z0+r*p);g.add(t);
+    if(S.hl===pos){(function(tt){anima(900,function(k){tt.position.y=.025*Math.sin(k*Math.PI)},900)})(t);var an=new THREE.Mesh(new THREE.RingGeometry(p*.48,p*.6,32),new THREE.MeshBasicMaterial({color:0xffcc00,side:THREE.DoubleSide}));an.rotation.x=-Math.PI/2;an.position.set(x0+c*p,.004,z0+r*p);g.add(an)}}
+  g.userData.dm=dm;
+  return g}
+function fundoCaixa(cx,dm){
+  var esc2=512/Math.max(dm.w,dm.d),W=Math.round(dm.w*esc2),H=Math.round(dm.d*esc2);
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;var g=cv.getContext("2d");
+  g.fillStyle="#f4f7f9";g.fillRect(0,0,W,H);
+  var p=dm.p*esc2,o=.006*esc2,fs=Math.max(7,Math.min(18,p*.28));
+  g.strokeStyle="#b8c4cc";g.lineWidth=1.2;g.fillStyle="#7c8b96";g.font=fs+"px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
+  for(var r=0;r<dm.r;r++)for(var c=0;c<dm.c;c++){var x=o+c*p+p/2,y=o+r*p+p/2;g.beginPath();g.arc(x,y,p*.4,0,Math.PI*2);g.stroke();if(p>16)g.fillText(P(r,c),x,y)}
+  var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function tubo3D(a,dm){
+  var p=dm.p,g=new THREE.Group(),cor=corTipo(a.type),f=dm.forma,h=dm.h*.92,fora=a.status==="Fora";
+  pick(g,{t:"tubo",id:a.id});
+  if(fora){var an=new THREE.Mesh(new THREE.TorusGeometry(p*.36,p*.06,8,24),mat(cor));an.rotation.x=Math.PI/2;an.position.y=.004;g.add(an);
+    var hit=new THREE.Mesh(new THREE.CylinderGeometry(p*.42,p*.42,.01,12),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.005;g.add(hit);return g}
+  if(f==="poco"){var w=new THREE.Mesh(new THREE.CylinderGeometry(p*.42,p*.42,h*.55,24),mat(cor,{transparent:true,opacity:.85}));w.position.y=h*.275;g.add(w);return g}
+  var corpoCor=/âmbar|ambar/i.test(a.vessel||"")?"#a8641f":"#eef3f6";
+  var rb=f==="falcon"?p*.4:f==="vial"?p*.4:p*.36,hb=f==="vial"?h*.7:h*.74;
+  var corpo=new THREE.Mesh(new THREE.CylinderGeometry(rb,f==="falcon"?rb*.35:rb*.92,hb,20),mat(corpoCor,{transparent:true,opacity:corpoCor==="#eef3f6"?.6:.85,roughness:.25}));corpo.position.y=hb/2;g.add(corpo);
+  var hc=f==="vial"?h*.2:h*.24,rc=rb*1.1;
+  var tampa=new THREE.Mesh(new THREE.CylinderGeometry(rc,rc,hc,24),[mat(cor),new THREE.MeshStandardMaterial({map:texCap(a,cor),roughness:.5}),mat(cor)]);tampa.position.y=hb+hc/2;g.add(tampa);
+  return g}
+var capCache={};
+function texCap(a,cor){var k=cor+"|"+curto(a.name);if(capCache[k])return capCache[k];
+  var cv=document.createElement("canvas");cv.width=cv.height=128;var g=cv.getContext("2d");g.fillStyle=cor;g.fillRect(0,0,128,128);
+  g.fillStyle="#fff";g.font="bold 46px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(curto(a.name),64,66);
+  var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;capCache[k]=t;return t}
+
+/* montar a cena para o nível em que estamos */
+function mostra3D(){
+  var chave=[S.v.eq||"",S.v.box||""].join("|"),ja=T3.key===chave;T3.key=chave;
+  var cam0=T3.cam.position.clone(),alvo0=T3.ctl.target.clone();
+  if(T3.root){T3.scene.remove(T3.root);libertar(T3.root)}capCache={};
+  T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.eqs={};T3.anims=[];
+  var chao=new THREE.Mesh(new THREE.CircleGeometry(9,64),mat("#e9eef2",{roughness:.95}));chao.rotation.x=-Math.PI/2;T3.root.add(chao);
+  var eqs=S.d.eqs.slice().sort(function(a,b){return (+a.order||99)-(+b.order||99)}),gap=1.45,x0=-(eqs.length-1)*gap/2;
+  eqs.forEach(function(e,i){var g=modeloEq(e);g.position.x=x0+i*gap;T3.root.add(g);T3.eqs[e.id]=g;g.userData.abre(0)});
+  var e=S.v.eq&&T3.eqs[S.v.eq],cx=S.v.box&&cxDe(S.v.box),dica,crumbs='<button data-go3="">Arcas em 3D</button>';
+  $("#t3Grid").hidden=!cx;
+  if(!e){
+    enquadra(new THREE.Vector3(0,1,0),new THREE.Vector3(0,.42,1),eqs.length*gap+.2,2.6,ja);
+    dica="Arrasta para rodar, aperta para aproximar. Toca numa arca para a abrir.";
+  }else{
+    var eq=eqDe(S.v.eq),pe=e.position;
+    crumbs+='›<button data-go3="'+esc(eq.id)+'">'+esc(eq.name)+'</button>';
+    anima(650,function(k){e.userData.abre(k)},0,ja||!!cx&&T3.ultEq===S.v.eq);
+    e.userData.rot.visible=false;
+    if(!cx){enquadra(new THREE.Vector3(pe.x,eq.kind==="LN2"?1.05:e.userData.centroY+.05,pe.z),new THREE.Vector3(.12,eq.kind==="LN2"?.75:.22,1),1.15,eq.kind==="LN2"?1.9:e.userData.topo-.1,ja);
+      dica="Toca numa caixa para a tirar e abrir.";}
+    else{
+      crumbs+='›<span>'+esc(cx.name||cx.id)+'</span>';
+      var peq=T3.cx[cx.id],big=caixaGrande(cx),dm=big.userData.dm,esc3=.42/Math.max(dm.w,dm.d);
+      var alvo=new THREE.Vector3(pe.x,.95,pe.z+e.userData.frente+.62),ini=new THREE.Vector3(),ini3=1;
+      if(peq){peq.getWorldPosition(ini);peq.visible=false;ini3=peq.scale.x}else ini.copy(alvo);
+      T3.root.add(big);
+      if(ja){big.position.copy(alvo);big.scale.setScalar(esc3);big.userData.abre(1)}
+      else{anima(700,function(k){big.position.lerpVectors(ini,alvo,k);big.scale.setScalar(ini3+(esc3-ini3)*k)});big.userData.abre(0);anima(550,function(k){big.userData.abre(k)},650)}
+      enquadra(new THREE.Vector3(alvo.x,alvo.y+.03,alvo.z+.02),new THREE.Vector3(0,1.15,.8),dm.w*esc3+.06,dm.d*esc3*.85+.12,ja);
+      dica="Toca num tubo para ver a ficha, ou num lugar livre para juntar um tubo.";
+    }
+  }
+  T3.ultEq=S.v.eq||null;
+  if(ja){T3.cam.position.copy(cam0);T3.ctl.target.copy(alvo0)}
+  $("#t3c").innerHTML=crumbs;$("#t3tip").textContent=dica;
+  $$("[data-go3]").forEach(function(b){b.onclick=function(){ir(b.dataset.go3?{n:"3d",eq:b.dataset.go3}:{n:"3d"})}});
+}
+function toque3D(ev){
+  var cv=T3.r.domElement,rc=cv.getBoundingClientRect();
+  var m=new THREE.Vector2((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);
+  var ray=new THREE.Raycaster();ray.setFromCamera(m,T3.cam);
+  var hits=ray.intersectObjects(T3.picks.filter(function(o){var v=true;o.traverseAncestors(function(a){if(!a.visible)v=false});return v&&o.visible}),true);
+  for(var i=0;i<hits.length;i++){var o=hits[i].object,d=null;while(o&&!d){d=o.userData.pick;o=o.parent}if(!d)continue;
+    if(d.t==="eq"){if(S.v.box||S.v.eq===d.id)continue;ir({n:"3d",eq:d.id});return}
+    if(d.t==="box"){if(S.v.box)continue;if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir({n:"3d",eq:d.eq,box:d.id});return}
+    if(d.t==="tubo"){var a=amDe(d.id);if(a)ficha(a);return}
+    if(d.t==="slot"){var cx=cxDe(d.id),dm=dimsCx(cx),loc=hits[i].object.worldToLocal(hits[i].point.clone());
+      var c=Math.floor((loc.x+dm.w/2-.006)/dm.p),r=Math.floor((loc.z+dm.d/2-.006)/dm.p);
+      if(r>=0&&c>=0&&r<dm.r&&c<dm.c){var pos=P(r,c),oc=tubosDe(cx.id).some(function(a){return String(a.pos).toUpperCase()===pos});if(!oc)formTubo(null,{box:cx.id,pos:pos})}return}
+  }
 }
 
 entrar();

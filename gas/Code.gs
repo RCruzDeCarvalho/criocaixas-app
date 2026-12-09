@@ -19,25 +19,29 @@ const EQ_EDITAVEIS = ['name', 'kind', 'temp', 'shelves', 'place', 'notes', 'orde
 
 const CX_COLS = [
   ['id', 'ID'], ['name', 'Nome'], ['eq', 'Equipamento'], ['shelf', 'Divisão'], ['spot', 'Lugar'],
-  ['rows', 'Linhas'], ['cols', 'Colunas'], ['color', 'Cor'], ['notes', 'Notas'], ['updatedAt', 'Actualizado em']
+  ['rows', 'Linhas'], ['cols', 'Colunas'], ['color', 'Cor'], ['notes', 'Notas'], ['updatedAt', 'Actualizado em'],
+  ['kind', 'Formato']
 ];
-const CX_EDITAVEIS = ['name', 'eq', 'shelf', 'spot', 'rows', 'cols', 'color', 'notes'];
+const CX_EDITAVEIS = ['name', 'eq', 'shelf', 'spot', 'rows', 'cols', 'color', 'notes', 'kind'];
 
 const AM_COLS = [
   ['id', 'ID'], ['box', 'Caixa'], ['pos', 'Posição'], ['name', 'Nome'], ['type', 'Tipo'], ['origin', 'Origem'],
   ['conc', 'Concentração'], ['unit', 'Unidade'], ['medium', 'Solvente ou meio'], ['vol', 'Volume'],
   ['date', 'Congelado em'], ['exp', 'Validade'], ['project', 'Projecto'], ['notes', 'Notas'],
-  ['status', 'Estado'], ['outAt', 'Retirado em'], ['updatedAt', 'Actualizado em']
+  ['status', 'Estado'], ['outAt', 'Retirado em'], ['updatedAt', 'Actualizado em'], ['vessel', 'Recipiente']
 ];
 const AM_EDITAVEIS = ['box', 'pos', 'name', 'type', 'origin', 'conc', 'unit', 'medium', 'vol', 'date', 'exp',
-  'project', 'notes', 'status', 'outAt'];
+  'project', 'notes', 'status', 'outAt', 'vessel'];
 // Estados: "" ou "Na caixa" (no sítio), "Fora" (retirado mas volta, o lugar fica guardado), "Gasta" (acabou, o lugar fica livre)
 
 const DEF_INICIAIS = {
   tipos: 'Extracto SPE=#2f6fb3 | Cultura de diatomáceas=#3c8d4f | Reagente ou solução-mãe=#c4572a | Amostra diversa=#8a5bb5',
   projectos: 'ONEBLUE, BIOTOX',
   unidades: 'µM, mM, M, mg/L, µg/L, ng/L, mg/mL, %, x',
-  meios: 'Metanol, Água, DMSO, Acetonitrilo, Glicerol 15%, f/2, Meio de cultura'
+  meios: 'Metanol, Água, DMSO, Acetonitrilo, Glicerol 15%, f/2, Meio de cultura',
+  recipientes: 'Criotubo 2 mL, Criotubo 1,2 mL, Criotubo 5 mL, Microtubo 0,5 mL, Microtubo 1,5 mL, Microtubo 2 mL, ' +
+    'Tubo de PCR 0,2 mL, Vial âmbar 2 mL, Vial transparente 2 mL, Vial 4 mL, Vial de cintilação 20 mL, ' +
+    'Falcon 15 mL, Falcon 50 mL, Frasco de vidro, Poço de placa, Palhinha (straw), Saco'
 };
 
 const EQ_INICIAIS = [
@@ -211,7 +215,8 @@ function lerDefinicoes_(ss) {
     tipos: lista(d.tipos, /\s*\|\s*/).map(t => { const k = t.lastIndexOf('='); return k > 0 ? { name: t.slice(0, k).trim(), color: t.slice(k + 1).trim() } : { name: t, color: '#777777' }; }),
     projectos: lista(d.projectos, /\s*,\s*/),
     unidades: lista(d.unidades, /\s*,\s*/),
-    meios: lista(d.meios, /\s*,\s*/)
+    meios: lista(d.meios, /\s*,\s*/),
+    recipientes: lista(d.recipientes || DEF_INICIAIS.recipientes, /\s*,\s*(?![0-9])/)
   };
 }
 
