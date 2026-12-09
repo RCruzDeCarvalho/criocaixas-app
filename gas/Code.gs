@@ -13,16 +13,17 @@ const PAGINA = 'https://rcruzdecarvalho.github.io/criocaixas-app/';
 
 const EQ_COLS = [
   ['id', 'ID'], ['name', 'Nome'], ['kind', 'Tipo'], ['temp', 'Temperatura'], ['shelves', 'Divisões'],
-  ['place', 'Local'], ['notes', 'Notas'], ['order', 'Ordem'], ['updatedAt', 'Actualizado em']
+  ['place', 'Local'], ['notes', 'Notas'], ['order', 'Ordem'], ['updatedAt', 'Actualizado em'],
+  ['racks', 'Gavetas'], ['rackD', 'Caixas em profundidade'], ['rackH', 'Caixas em altura']
 ];
-const EQ_EDITAVEIS = ['name', 'kind', 'temp', 'shelves', 'place', 'notes', 'order'];
+const EQ_EDITAVEIS = ['name', 'kind', 'temp', 'shelves', 'place', 'notes', 'order', 'racks', 'rackD', 'rackH'];
 
 const CX_COLS = [
   ['id', 'ID'], ['name', 'Nome'], ['eq', 'Equipamento'], ['shelf', 'Divisão'], ['spot', 'Lugar'],
   ['rows', 'Linhas'], ['cols', 'Colunas'], ['color', 'Cor'], ['notes', 'Notas'], ['updatedAt', 'Actualizado em'],
-  ['kind', 'Formato']
+  ['kind', 'Formato'], ['rack', 'Gaveta'], ['slot', 'Lugar na gaveta']
 ];
-const CX_EDITAVEIS = ['name', 'eq', 'shelf', 'spot', 'rows', 'cols', 'color', 'notes', 'kind'];
+const CX_EDITAVEIS = ['name', 'eq', 'shelf', 'spot', 'rows', 'cols', 'color', 'notes', 'kind', 'rack', 'slot'];
 
 const AM_COLS = [
   ['id', 'ID'], ['box', 'Caixa'], ['pos', 'Posição'], ['name', 'Nome'], ['type', 'Tipo'], ['origin', 'Origem'],
