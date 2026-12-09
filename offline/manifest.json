@@ -1,0 +1,17 @@
+{
+  "name": "Criocaixas",
+  "short_name": "Criocaixas",
+  "description": "Mapa das arcas, caixas e criotubos, também sem rede",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f8",
+  "theme_color": "#1f5a85",
+  "lang": "pt-PT",
+  "icons": [
+    { "src": "../icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "../icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,4 @@
+Bibliotecas guardadas aqui para a app funcionar sem rede:
+- three.min.js e OrbitControls.js — three.js r128, licença MIT (https://github.com/mrdoob/three.js)
+- qrcode.js — qrcode-generator 1.4.4 de Kazuhiko Arase, licença MIT
+- jsQR.js — jsQR 1.4.0 de Cosmo Wolfe, licença Apache 2.0

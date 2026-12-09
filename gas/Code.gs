@@ -14,14 +14,14 @@ const PAGINA = 'https://rcruzdecarvalho.github.io/criocaixas-app/';
 const EQ_COLS = [
   ['id', 'ID'], ['name', 'Nome'], ['kind', 'Tipo'], ['temp', 'Temperatura'], ['shelves', 'Divisões'],
   ['place', 'Local'], ['notes', 'Notas'], ['order', 'Ordem'], ['updatedAt', 'Actualizado em'],
-  ['racks', 'Gavetas'], ['rackD', 'Caixas em profundidade'], ['rackH', 'Caixas em altura']
+  ['racks', 'Gavetas'], ['rackD', 'Caixas em profundidade'], ['rackH', 'Caixas em altura'], ['mtime', 'Modificado (ms)']
 ];
 const EQ_EDITAVEIS = ['name', 'kind', 'temp', 'shelves', 'place', 'notes', 'order', 'racks', 'rackD', 'rackH'];
 
 const CX_COLS = [
   ['id', 'ID'], ['name', 'Nome'], ['eq', 'Equipamento'], ['shelf', 'Divisão'], ['spot', 'Lugar'],
   ['rows', 'Linhas'], ['cols', 'Colunas'], ['color', 'Cor'], ['notes', 'Notas'], ['updatedAt', 'Actualizado em'],
-  ['kind', 'Formato'], ['rack', 'Gaveta'], ['slot', 'Lugar na gaveta']
+  ['kind', 'Formato'], ['rack', 'Gaveta'], ['slot', 'Lugar na gaveta'], ['mtime', 'Modificado (ms)']
 ];
 const CX_EDITAVEIS = ['name', 'eq', 'shelf', 'spot', 'rows', 'cols', 'color', 'notes', 'kind', 'rack', 'slot'];
 
@@ -29,7 +29,7 @@ const AM_COLS = [
   ['id', 'ID'], ['box', 'Caixa'], ['pos', 'Posição'], ['name', 'Nome'], ['type', 'Tipo'], ['origin', 'Origem'],
   ['conc', 'Concentração'], ['unit', 'Unidade'], ['medium', 'Solvente ou meio'], ['vol', 'Volume'],
   ['date', 'Congelado em'], ['exp', 'Validade'], ['project', 'Projecto'], ['notes', 'Notas'],
-  ['status', 'Estado'], ['outAt', 'Retirado em'], ['updatedAt', 'Actualizado em'], ['vessel', 'Recipiente']
+  ['status', 'Estado'], ['outAt', 'Retirado em'], ['updatedAt', 'Actualizado em'], ['vessel', 'Recipiente'], ['mtime', 'Modificado (ms)']
 ];
 const AM_EDITAVEIS = ['box', 'pos', 'name', 'type', 'origin', 'conc', 'unit', 'medium', 'vol', 'date', 'exp',
   'project', 'notes', 'status', 'outAt', 'vessel'];
@@ -276,6 +276,7 @@ function gravar_(sh, cols, editaveis, objs, pref, digitos) {
       const row = sh.getRange(r, 1, 1, m.lc).getValues()[0];
       editaveis.forEach(k => { if (k in o && col[k] >= 0) row[col[k]] = String(o[k] === null || o[k] === undefined ? '' : o[k]); });
       if (col.updatedAt >= 0) row[col.updatedAt] = agora;
+      if (col.mtime >= 0) row[col.mtime] = String(Date.now());
       sh.getRange(r, 1, 1, m.lc).setValues([row]);
     } else {
       id = proximoId_(pref, digitos);
@@ -283,6 +284,7 @@ function gravar_(sh, cols, editaveis, objs, pref, digitos) {
       row[col.id] = id;
       editaveis.forEach(k => { if (k in o && col[k] >= 0) row[col[k]] = String(o[k] === null || o[k] === undefined ? '' : o[k]); });
       if (col.updatedAt >= 0) row[col.updatedAt] = agora;
+      if (col.mtime >= 0) row[col.mtime] = String(Date.now());
       novas.push(row);
     }
     ids.push(id);
@@ -424,4 +426,104 @@ function guardarDefinicoes(pin, d) {
     registar_('—', 'Definições alteradas');
     return lerTudo_();
   });
+}
+
+/* ================= SINCRONIZAÇÃO (app offline no telemóvel) =================
+ * A app offline guarda tudo no telemóvel e envia uma fila de alterações quando há rede.
+ * Cada alteração traz a hora (ms) em que foi feita. Se a folha tiver uma versão mais recente
+ * do mesmo registo, essa ganha. A resposta traz sempre os dados todos, já com as alterações.
+ * Pedido (POST, texto JSON): { pin, acao: 'sync' | 'estado' | 'definirCodigo' | 'mudarCodigo', ops: [...], novo }
+ *   op { t: 'up', tab: 'eq'|'cx'|'am', o: {...registo com id}, m }
+ *   op { t: 'del', tab, id, m }
+ *   op { t: 'hist', id, txt, m }
+ *   op { t: 'defs', d: {...}, m }
+ */
+const TABS_ = {
+  eq: { folha: 'Equipamentos', cols: EQ_COLS, ed: EQ_EDITAVEIS },
+  cx: { folha: 'Caixas', cols: CX_COLS, ed: CX_EDITAVEIS },
+  am: { folha: 'Amostras', cols: AM_COLS, ed: AM_EDITAVEIS }
+};
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  let p = {};
+  try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return json_({ erro: 'PEDIDO_INVALIDO' }); }
+  try {
+    if (p.acao === 'estado') return json_(estado());
+    if (p.acao === 'definirCodigo') return json_(Object.assign(definirCodigo(p.pin), { agora: Date.now() }));
+    verificar_(p.pin);
+    if (p.acao === 'mudarCodigo') { mudarCodigo(p.pin, p.novo); return json_({ ok: true }); }
+    const erros = comLock_(() => aplicarOps_(p.ops || []));
+    const d = lerTudo_();
+    d.erros = erros;
+    d.agora = Date.now();
+    return json_(d);
+  } catch (err) {
+    const m = String(err && err.message || err);
+    return json_({ erro: /CODIGO_ERRADO|JA_CONFIGURADO/.test(m) ? m.match(/CODIGO_ERRADO|JA_CONFIGURADO/)[0] : m });
+  }
+}
+
+function aplicarOps_(ops) {
+  const ss = folha_();
+  const erros = [];
+  const mapas = {};
+  function info(tab) {
+    if (!mapas[tab]) {
+      const T = TABS_[tab], sh = ss.getSheetByName(T.folha), m = mapa_(sh), col = {};
+      T.cols.forEach(c => { col[c[0]] = m.head.indexOf(c[1]); });
+      mapas[tab] = { T: T, sh: sh, m: m, col: col };
+    }
+    return mapas[tab];
+  }
+  const hist = [];
+  ops.forEach(op => {
+    try {
+      if (op.t === 'hist') { hist.push([new Date(op.m || Date.now()), String(op.id || '—'), String(op.txt || '')]); return; }
+      if (op.t === 'defs') {
+        const sh = ss.getSheetByName('Definicoes');
+        const vals = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
+        Object.keys(op.d || {}).forEach(k => {
+          if (!(k in DEF_INICIAIS)) return;
+          const i = vals.findIndex(r => String(r[0]) === k);
+          if (i >= 0) sh.getRange(i + 2, 2).setValue(String(op.d[k])); else sh.appendRow([k, String(op.d[k])]);
+        });
+        return;
+      }
+      const I = info(op.tab);
+      if (!I) throw new Error('tabela desconhecida');
+      const id = op.t === 'del' ? op.id : op.o && op.o.id;
+      if (!id) throw new Error('sem id');
+      let r = I.m.linha[id];
+      let atual = 0;
+      if (r && I.col.mtime >= 0) atual = Number(I.sh.getRange(r, I.col.mtime + 1).getValue()) || 0;
+      if (r && atual > Number(op.m || 0)) return; /* a folha tem uma versão mais recente */
+      if (op.t === 'del') {
+        if (r) { I.sh.deleteRow(r); mapas[op.tab] = null; }
+        return;
+      }
+      const o = op.o;
+      const row = r ? I.sh.getRange(r, 1, 1, I.m.lc).getValues()[0] : new Array(I.m.lc).fill('');
+      row[I.col.id] = id;
+      I.T.ed.forEach(k => { if (k in o && I.col[k] >= 0) row[I.col[k]] = String(o[k] === null || o[k] === undefined ? '' : o[k]); });
+      if (I.col.updatedAt >= 0) row[I.col.updatedAt] = Utilities.formatDate(new Date(op.m || Date.now()), 'Europe/Lisbon', 'dd/MM/yyyy HH:mm');
+      if (I.col.mtime >= 0) row[I.col.mtime] = String(op.m || Date.now());
+      if (r) I.sh.getRange(r, 1, 1, I.m.lc).setValues([row]);
+      else {
+        const nr = I.sh.getLastRow() + 1;
+        I.sh.getRange(nr, 1, 1, I.m.lc).setNumberFormat('@').setValues([row]);
+        I.m.linha[id] = nr;
+      }
+    } catch (err) {
+      erros.push((op.t || '?') + ' ' + (op.id || (op.o && op.o.id) || '') + ': ' + (err && err.message || err));
+    }
+  });
+  if (hist.length) {
+    const h = ss.getSheetByName('Historico');
+    h.getRange(h.getLastRow() + 1, 1, hist.length, 3).setValues(hist);
+  }
+  return erros;
 }

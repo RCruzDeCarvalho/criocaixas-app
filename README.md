@@ -23,3 +23,14 @@ Na primeira publicação o workflow cria o projecto no Apps Script e grava `gas/
 Depois é preciso correr uma vez a função `configurar` no editor do Apps Script, para dar as autorizações. A app pede a seguir para escolher o código de entrada.
 
 Para os QR abrirem directamente na app Android: Definições do Android › Apps › Criocaixas › Abrir por predefinição › juntar o link `rcruzdecarvalho.github.io`.
+
+## Versão offline (em testes)
+
+Em `offline/` está a mesma app, mas com os dados guardados no telemóvel. Abre sem rede, e as alterações ficam numa fila que vai para a folha quando houver rede. No cabeçalho, um indicador discreto mostra o estado (Sincronizado, 3 por enviar, Sem rede).
+
+- Endereço: https://rcruzdecarvalho.github.io/criocaixas-app/offline/
+- `offline/index.html` é gerado a partir de `gas/Index.html` com `python3 tools/gerar_offline.py` (o workflow fá-lo a cada publicação).
+- `offline/local.js` guarda os dados (IndexedDB), faz de `google.script.run` e sincroniza com o `doPost` do `Code.gs`.
+- As bibliotecas (three.js, OrbitControls, qrcode-generator, jsQR) estão em `vendor/`, para funcionar sem internet.
+- Se o mesmo registo mudar no telemóvel e na folha, ganha a alteração mais recente (coluna "Modificado (ms)").
+- Na primeira vez é preciso rede, para ir buscar os dados e confirmar o código de entrada.
