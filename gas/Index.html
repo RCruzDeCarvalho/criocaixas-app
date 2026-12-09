@@ -1001,7 +1001,7 @@ function caixaGrande(cx){
   var mapa={};tubosDe(cx.id).forEach(function(a){mapa[String(a.pos).toUpperCase()]=a});
   var x0=-dm.w/2+.006+p/2,z0=-dm.d/2+.006+p/2;
   for(var r=0;r<dm.r;r++)for(var c=0;c<dm.c;c++){var pos=P(r,c),a=mapa[pos];if(!a)continue;
-    var t=tubo3D(a,dm);t.position.set(x0+c*p,0,z0+r*p);g.add(t);
+    var t=tubo3D(a,dm);t.position.set(x0+c*p,0,z0+r*p);g.add(t);T3.tubos[a.id]=t;t.userData.sobe=dm.h*.6;if(S.selTubo===a.id)t.position.y=t.userData.sobe;
     if(S.hl===pos){(function(tt){anima(900,function(k){tt.position.y=.025*Math.sin(k*Math.PI)},900)})(t);var an=new THREE.Mesh(new THREE.RingGeometry(p*.48,p*.6,32),new THREE.MeshBasicMaterial({color:0xffcc00,side:THREE.DoubleSide}));an.rotation.x=-Math.PI/2;an.position.set(x0+c*p,.004,z0+r*p);g.add(an)}}
   g.userData.dm=dm;
   return g}
@@ -1040,7 +1040,7 @@ function mostra3D(){
   T3.key=chave;
   var cam0=T3.cam.position.clone(),alvo0=T3.ctl.target.clone();
   if(T3.root){T3.scene.remove(T3.root);libertar(T3.root)}capCache={};
-  T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.rack={};T3.racks={};T3.gavDe={};T3.eqs={};T3.anims=[];
+  T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.rack={};T3.racks={};T3.gavDe={};T3.eqs={};T3.anims=[];T3.tubos={};if(!S.v.box||S.v.box!==(T3.ant||{}).box)S.selTubo=null;
   var chao=new THREE.Mesh(new THREE.CircleGeometry(12,64),mat("#a9b8c4",{roughness:.95}));chao.rotation.x=-Math.PI/2;T3.root.add(chao);
   var eqs=S.d.eqs.slice().sort(function(a,b){return (+a.order||99)-(+b.order||99)}),ms=eqs.map(modeloEq),tot=0;
   ms.forEach(function(m){tot+=m.userData.W+.55});tot-=.55;var x=-tot/2;
@@ -1114,6 +1114,13 @@ function guardarCaixa3D(ant){
     if(!fim)return;big.position.lerpVectors(al,fim,k);big.scale.setScalar(k3+(fimS-k3)*k)},380,false,function(){big.visible=false;if(peq)peq.visible=true});
   return 1030;
 }
+/* o tubo escolhido sobe; o que estava escolhido antes volta ao lugar */
+function escolheTubo(id){
+  var ant=S.selTubo&&T3.tubos[S.selTubo],novo=T3.tubos[id];
+  if(ant&&ant!==novo){var y0=ant.position.y;anima(250,function(k){ant.position.y=y0*(1-k)})}
+  if(novo&&ant!==novo){var y1=novo.position.y;anima(280,function(k){novo.position.y=y1+(novo.userData.sobe-y1)*k})}
+  S.selTubo=id;
+}
 function toque3D(ev){
   var cv=T3.r.domElement,rc=cv.getBoundingClientRect();
   var m=new THREE.Vector2((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);
@@ -1130,7 +1137,7 @@ function toque3D(ev){
     if(d.t==="gav"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir(S.v.gav===d.key?{n:"3d",eq:d.eq}:{n:"3d",eq:d.eq,gav:d.key});return}
     if(d.t==="box"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}var gk=T3.gavDe[d.id];
       if(gk&&S.v.gav!==gk){ir({n:"3d",eq:d.eq,gav:gk});return}ir({n:"3d",eq:d.eq,gav:gk||"",box:d.id});return}
-    if(d.t==="tubo"){var a=amDe(d.id);if(a)ficha(a);return}
+    if(d.t==="tubo"){var a=amDe(d.id);if(!a)return;escolheTubo(a.id);ficha(a);return}
     if(d.t==="slot"){var cx=cxDe(d.id),dm=dimsCx(cx),loc=x.h.object.worldToLocal(x.h.point.clone());
       var c=Math.floor((loc.x+dm.w/2-.006)/dm.p),r=Math.floor((loc.z+dm.d/2-.006)/dm.p);
       if(r>=0&&c>=0&&r<dm.r&&c<dm.c){var pos=P(r,c),oc=tubosDe(cx.id).some(function(a){return String(a.pos).toUpperCase()===pos});if(!oc)formTubo(null,{box:cx.id,pos:pos})}return}
