@@ -171,6 +171,27 @@ tr.isout td.p{color:var(--warn)}
 .dlg b{display:block;margin-bottom:8px}
 .dlg .acts{margin-top:16px}
 .sheet>.acts.topo{position:sticky;top:-16px;z-index:3;background:var(--surface);margin:0 -16px 12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.cond{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:12px}
+.cond.small{padding:0 0 10px}
+.cond div{background:var(--surface2);border-radius:10px;padding:8px 10px}
+.cond small{display:block;color:var(--muted);font-size:12px}
+.cond b{font-size:17px}
+.chips.dias{margin:4px 0 10px}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:560px}
+.fcel{position:relative;border-radius:10px;padding:6px 6px 6px 10px;background:color-mix(in srgb,var(--c) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 55%,var(--line));min-height:58px;overflow:hidden}
+.fcel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.fcel small{display:block;font:600 11px var(--mono);color:var(--muted)}
+.fcel b{display:block;font-size:13px;line-height:1.2;word-break:break-word}
+.fcel span{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+.fcel.vazio{background:var(--surface);border-style:dashed}
+.ftab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.ftab th{position:static}
+.ftab td{padding:5px 6px}
+.ftab.ed td{padding:2px}
+.ftab.ed input{border:1px solid var(--line);padding:6px;font-size:14px;min-width:0}
+.tq{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.btnlink{display:inline-flex;align-items:center;min-height:40px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600}
+.grp{flex-wrap:nowrap;margin-top:6px}
 .xfecha{position:sticky;top:0;float:right;z-index:3;width:42px;height:42px;min-height:0;padding:0;margin:-4px -4px 0 8px;border-radius:50%;border:none;background:var(--surface2);color:var(--ink);font-size:18px;line-height:1}
 .sheet h3{margin:0 0 2px;font-size:20px;display:flex;align-items:center;gap:8px}
 .sheet h3 .dot{width:16px;height:16px;border-radius:50%;background:var(--t);flex:none}
@@ -215,6 +236,7 @@ dl.ficha dd{margin:0;word-break:break-word}
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></symbol>
  <symbol id="i-cubo" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
   <symbol id="i-paleta" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></symbol>
+  <symbol id="i-folha" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 14h9"/></symbol>
   <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
 
@@ -237,6 +259,7 @@ dl.ficha dd{margin:0;word-break:break-word}
       <button data-nav="home"><svg class="i"><use href="#i-arca"/></svg><span class="t">Arcas</span></button>
       <button data-nav="search"><svg class="i"><use href="#i-lupa"/></svg><span class="t">Procurar</span></button>
       <button data-nav="hist"><svg class="i"><use href="#i-hist"/></svg><span class="t">Histórico</span></button>
+      <button data-nav="fito"><svg class="i"><use href="#i-folha"/></svg><span class="t">Fitoclima</span></button>
       <button data-nav="defs"><svg class="i"><use href="#i-def"/></svg><span class="t">Definições</span></button>
     </nav>
   </div></header>
@@ -365,7 +388,7 @@ function ir(v){if(temEdicoes()&&!(v.n==="box"&&v.id===S.v.id)){pergunta("Há alt
 function render(){
   var tab=S.v.n==="eq"||S.v.n==="box"||S.v.n==="3d"?"home":S.v.n;
   $$("[data-nav]").forEach(function(b){if(b.dataset.nav===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  var f={home:vHome,eq:vEq,box:vBox,"3d":vTres,search:vSearch,hist:vHist,defs:vDefs}[S.v.n]||vHome;
+  var f={home:vHome,eq:vEq,box:vBox,"3d":vTres,fito:vFito,search:vSearch,hist:vHist,defs:vDefs}[S.v.n]||vHome;
   f();renderSave();
 }
 
@@ -784,6 +807,225 @@ function formCx(c,pre){
   });
 }
 
+/* ---------- Fitoclima: condições, experiências, disposições aleatórias, PDF e arquivo ---------- */
+var DIAS_S=["domingo","2.ª feira","3.ª feira","4.ª feira","5.ª feira","6.ª feira","sábado"];
+var DIAS_A=["Dom","2.ª","3.ª","4.ª","5.ª","6.ª","Sáb"];
+var TRAT_CORES=["#2f6fb3","#3c8d4f","#c4572a","#8a5bb5","#e0a020","#2a9d8f","#e0559b","#6b7785"];
+var MAX_FRASCOS=25;
+function exps(){return S.d.exps||[]}
+function exDe(id){return exps().filter(function(x){return x.id===id})[0]}
+function exJ(ex,k,def){try{var v=JSON.parse(ex[k]||"null");return v==null?def:v}catch(e){return def}}
+function fito(){var f=S.d.defs&&S.d.defs.fitoclima;return Object.assign({temp:"20",luz:"100",foto:"16:8",hum:"70"},f||{})}
+function exAtiva(){return exps().filter(function(x){return x.status!=="terminada"}).sort(function(a,b){return String(a.start).localeCompare(String(b.start))})[0]}
+function exArquivo(){return exps().filter(function(x){return x.status==="terminada"}).sort(function(a,b){return String(b.start).localeCompare(String(a.start))})}
+function dIso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function dDe(iso,mais){var p=String(iso||"").split("-");return new Date(+p[0],(+p[1]||1)-1,(+p[2]||1)+(mais||0))}
+function dTxt(d){return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear()}
+function proxSegunda(){var d=new Date();d.setHours(0,0,0,0);var k=(8-d.getDay())%7;d.setDate(d.getDate()+k);return dIso(d)}
+function nDias(ex){return Math.max(2,Math.min(14,parseInt(ex.dias,10)||5))}
+function diaHoje(ex){var h=new Date();h.setHours(0,0,0,0);return Math.round((h-dDe(ex.start))/864e5)}
+function coresTrat(frascos){var m={},i=0;frascos.forEach(function(f){var t=f.trat||"—";if(!(t in m))m[t]=TRAT_CORES[i++%TRAT_CORES.length]});return m}
+function posTxt(k){return String.fromCharCode(65+Math.floor(k/4))+(k%4+1)}
+/* baralha os frascos; tenta que nenhum fique no mesmo lugar do dia anterior */
+function baralha(ids,ant){var best=ids.slice(),bs=1e9;for(var t=0;t<80;t++){var a=ids.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x}
+  var s=0;if(ant)a.forEach(function(id,k){if(ant[k]===id)s++});if(s<bs){bs=s;best=a}if(!s)break}return best}
+/* uma disposição por dia, menos o último (fim da experiência). Os dias antes de "desde" ficam como estavam. */
+function geraLayouts(ex,frascos,desde){var n=nDias(ex),L=exJ(ex,"layouts",[]).slice(0,n-1),ids=frascos.map(function(f){return f.id});
+  for(var d=0;d<n-1;d++){if(d<(desde||0)&&L[d])continue;L[d]=baralha(ids,L[d-1])}return L}
+
+function vFito(){
+  if(S.v.ex){var e0=exDe(S.v.ex);if(e0){vExp(e0);return}}
+  var f=fito(),ex=exAtiva(),arq=exArquivo();
+  var h='<h2 class="pt">Fitoclima</h2><p class="intro">Condições da câmara, experiência a decorrer e arquivo.</p>';
+  h+='<section class="shelf"><div class="shh"><b>Condições</b><button id="fcEd">'+ico("lapis")+'Editar</button></div><div class="cond">'+condHtml(f)+'</div></section>';
+  if(ex)h+=painelExp(ex,true);
+  else h+='<div class="empty-state" style="padding:24px 16px"><svg class="i"><use href="#i-folha"/></svg><p>Não há nenhuma experiência a decorrer.</p></div>';
+  h+='<div class="tools">'+(ex?'':'<button class="primary" id="fcNova">'+ico("mais")+'Nova experiência</button>')+'<button id="fcPass">'+ico("hist")+'Juntar experiência passada</button></div>';
+  h+='<h2 class="pt" style="margin-top:22px">Arquivo</h2>';
+  h+=arq.length?'<div class="list">'+arq.map(function(x){var fr=exJ(x,"frascos",[]);return '<button class="it" data-exa="'+esc(x.id)+'" style="--t:#3c8d4f"><span class="dot" style="border-radius:3px"></span><span class="sp"><b>'+esc(x.name)+'</b><small>'+esc(dTxt(dDe(x.start))+" a "+dTxt(dDe(x.start,nDias(x)-1))+" · "+fr.length+" frascos"+(x.volume?" · "+x.volume+" mL":""))+'</small></span>'+(x.pdf?'<span class="pill">PDF</span>':'')+'</button>'}).join("")+'</div>':'<p class="muted">Ainda não há experiências terminadas.</p>';
+  $("#main").innerHTML=h;
+  $("#fcEd").onclick=formFito;
+  if($("#fcNova"))$("#fcNova").onclick=function(){formExp(null,false)};
+  $("#fcPass").onclick=function(){formExp(null,true)};
+  $$("[data-exa]").forEach(function(b){b.onclick=function(){ir({n:"fito",ex:b.dataset.exa})}});
+  if(ex)ligarPainel(ex);
+}
+function condHtml(f){return [["Temperatura",(f.temp||"—")+" °C"],["Luz",(f.luz||"—")+" µmol m⁻² s⁻¹"],["Fotoperíodo",(f.foto||"—")+" h"],["Humidade",(f.hum||"—")+" %"]].map(function(c){return '<div><small>'+c[0]+'</small><b>'+esc(c[1])+'</b></div>'}).join("")}
+function vExp(ex){
+  var h='<div class="crumbs"><button data-go="fito">Fitoclima</button>›<span>'+esc(ex.name)+'</span></div>'+painelExp(ex,false);
+  $("#main").innerHTML=h;ligarCrumbs();ligarPainel(ex);
+}
+function estadoExp(ex){if(ex.status==="terminada")return ["Terminada",""];var d=diaHoje(ex);if(d<0)return ["Começa "+(d===-1?"amanhã":"daqui a "+(-d)+" dias"),"warn"];if(d>=nDias(ex))return ["Já devia ter terminado","bad"];return ["A decorrer · dia "+(d+1)+" de "+nDias(ex),"ok"]}
+function painelExp(ex,ativa){
+  var fr=exJ(ex,"frascos",[]),L=exJ(ex,"layouts",[]),n=nDias(ex),cores=coresTrat(fr),st=estadoExp(ex),hoje=diaHoje(ex),c=exJ(ex,"cond",null);
+  if(S.fdia==null||S.fdiaEx!==ex.id){S.fdiaEx=ex.id;S.fdia=Math.max(0,Math.min(n-1,hoje))}
+  var dia=Math.max(0,Math.min(n-1,S.fdia)),d0=dDe(ex.start);
+  var h='<section class="shelf exp"><div class="shh"><b>'+esc(ex.name)+'</b><span class="pill '+st[1]+'">'+esc(st[0])+'</span></div><div style="padding:12px">';
+  h+='<p class="muted" style="margin:0 0 10px;font-size:14px">Início '+esc(DIAS_S[d0.getDay()]+", "+dTxt(d0))+' · '+n+' dias · '+fr.length+' frasco'+(fr.length===1?'':'s')+(ex.volume?' · '+esc(ex.volume)+' mL':'')+'</p>';
+  if(c&&!ativa)h+='<div class="cond small">'+condHtml(c)+'</div>';
+  h+='<div class="chips dias">'+Array.apply(null,Array(n)).map(function(_,i){var d=dDe(ex.start,i);return '<button class="chip" data-fd="'+i+'" aria-pressed="'+(i===dia)+'">'+DIAS_A[d.getDay()]+' '+("0"+d.getDate()).slice(-2)+'/'+("0"+(d.getMonth()+1)).slice(-2)+(i===hoje&&ex.status!=="terminada"?' · hoje':'')+'</button>'}).join("")+'</div>';
+  if(dia>=n-1)h+='<div class="empty-state" style="padding:18px 10px"><p>Último dia. Fim da experiência, sem nova disposição.</p></div>';
+  else if(!fr.length)h+='<p class="muted">Ainda não há frascos. Junta-os em «Frascos».</p>';
+  else{var lay=L[dia]||[];
+    h+='<div class="fgrid">'+lay.map(function(id,k){var f=fr.filter(function(x){return x.id===id})[0];if(!f)return '<div class="fcel vazio"><small>'+posTxt(k)+'</small></div>';var cr=cores[f.trat||"—"];
+      return '<div class="fcel" style="--c:'+cr+';--tc:'+tinta(cr)+'"><small>'+posTxt(k)+'</small><b>'+esc(f.name)+'</b><span>'+esc((String(f.name).indexOf(f.trat||"\u0000")===0?"":(f.trat||""))+(f.vol&&f.vol!==ex.volume?' · '+f.vol+' mL':''))+'</span></div>'}).join("")+'</div>';
+    h+='<div class="legend" style="margin-top:8px">'+Object.keys(cores).map(function(t){return '<span style="--c:'+cores[t]+'"><i></i>'+esc(t)+' ('+fr.filter(function(f){return (f.trat||"—")===t}).length+')</span>'}).join("")+'</div>';}
+  h+='<div class="tools" style="margin-top:10px">';
+  if(ex.status!=="terminada"&&dia<n-1&&dia>=hoje&&fr.length)h+='<button id="exBar">'+ico("serie")+'Baralhar este dia</button>';
+  h+='<button id="exFr">'+ico("tubo")+'Frascos</button><button id="exEd">'+ico("lapis")+'Editar</button>';
+  if(ex.status!=="terminada")h+='<button class="primary" id="exFim">Terminar experiência</button>';
+  else h+='<button class="primary" id="exPdf">Exportar PDF</button>'+(ex.pdf&&/^https?:/.test(ex.pdf)?'<a class="btnlink" href="'+esc(ex.pdf)+'" target="_blank" rel="noopener">Abrir no Drive</a>':'');
+  h+='</div>';
+  if(fr.length)h+='<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Lista de frascos</summary><table class="ftab"><thead><tr><th>Nº</th><th>Nome</th><th>Tratamento</th><th>Volume</th></tr></thead><tbody>'+fr.map(function(f,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(f.name)+'</td><td><i class="tq" style="--c:'+cores[f.trat||"—"]+'"></i>'+esc(f.trat||"")+'</td><td>'+esc(f.vol||ex.volume||"")+' mL</td></tr>'}).join("")+'</tbody></table></details>';
+  if(ex.notes)h+='<p class="muted" style="font-size:14px;margin:8px 0 0">'+esc(ex.notes)+'</p>';
+  return h+'</div></section>';
+}
+function ligarPainel(ex){
+  $$("[data-fd]").forEach(function(b){b.onclick=function(){S.fdia=+b.dataset.fd;render()}});
+  if($("#exBar"))$("#exBar").onclick=function(){var fr=exJ(ex,"frascos",[]),L=exJ(ex,"layouts",[]),d=S.fdia;L[d]=baralha(fr.map(function(f){return f.id}),L[d-1]);
+    for(var k=d+1;k<nDias(ex)-1;k++)L[k]=baralha(fr.map(function(f){return f.id}),L[k-1]);
+    gravaExp(Object.assign({},ex,{layouts:JSON.stringify(L)}),"Nova disposição a partir de "+DIAS_S[dDe(ex.start,d).getDay()])};
+  $("#exFr").onclick=function(){formFrascos(ex)};
+  $("#exEd").onclick=function(){formExp(ex,ex.status==="terminada")};
+  if($("#exFim"))$("#exFim").onclick=function(){pergunta("Terminar «"+ex.name+"»? A experiência vai para o arquivo e o PDF com o resumo fica guardado no Drive.","Terminar").then(function(ok){if(!ok)return;
+    var x=Object.assign({},ex,{status:"terminada",endAt:dIso(new Date()),cond:ex.cond||JSON.stringify(fito())});
+    gravaExp(x,"Experiência terminada").then(function(){fazPdf(exDe(x.id)||x,true)})})};
+  if($("#exPdf"))$("#exPdf").onclick=function(){fazPdf(ex,!ex.pdf||!/^https?:/.test(ex.pdf))};
+}
+function gravaExp(o,msg){prog("A guardar…");return call("guardarExperiencia",S.pin,o).then(function(d){prog("");S.d=d;fecharFolha();render();if(msg)toast(msg+".");return d}).catch(function(e){erro(e);throw e})}
+
+/* condições da câmara */
+function formFito(){var f=fito();
+  var h='<h3>Condições do Fitoclima</h3><div class="form" style="margin-top:10px"><label>Temperatura (°C)<input id="ftT" inputmode="decimal" value="'+esc(f.temp)+'"></label><label>Humidade (%)<input id="ftH" inputmode="decimal" value="'+esc(f.hum)+'"></label><label>Luz (µmol m⁻² s⁻¹)<input id="ftL" inputmode="decimal" value="'+esc(f.luz)+'"></label><label>Fotoperíodo (luz:escuro, h)<input id="ftF" value="'+esc(f.foto)+'" placeholder="16:8"></label></div><div class="acts"><button id="ftNo">Cancelar</button><span class="sp"></span><button class="primary" id="ftOk">Guardar</button></div>';
+  folha(h,function(){$("#ftNo").onclick=fecharFolha;$("#ftOk").onclick=function(){var n={temp:$("#ftT").value.trim(),hum:$("#ftH").value.trim(),luz:$("#ftL").value.trim(),foto:$("#ftF").value.trim()};
+    prog("A guardar…");call("guardarDefinicoes",S.pin,{fitoclima:JSON.stringify(n)}).then(function(d){S.d=d;var ex=exAtiva();
+      if(ex)return call("guardarExperiencia",S.pin,Object.assign({},ex,{cond:JSON.stringify(n)}));return d}).then(function(d){prog("");fecharFolha();upd(d);toast("Condições guardadas.")}).catch(erro)}})}
+
+/* nova experiência (ou passada) e edição */
+function formExp(ex,passada){
+  var novo=!ex,o=ex?Object.assign({},ex):{name:"",start:passada?"":proxSegunda(),dias:"5",notes:""},c=ex?exJ(ex,"cond",fito()):fito();
+  var h='<h3>'+(novo?(passada?"Experiência passada":"Nova experiência"):"Editar experiência")+'</h3>'+(passada&&novo?'<p class="sub">Para registar uma experiência já feita. Vai directamente para o arquivo.</p>':'')+'<div class="form" style="margin-top:6px">';
+  h+='<label class="full">Nome da experiência<input id="xN" value="'+esc(o.name)+'" placeholder="ex.: ONEBLUE Exp. 17 · Phaeodactylum" autofocus></label>';
+  h+='<label>Primeiro dia<input id="xS" type="date" value="'+esc(o.start)+'"></label><label>Dias<input id="xD" type="number" min="2" max="14" value="'+esc(o.dias||"5")+'"></label>';
+  h+='<p class="full muted" id="xSd" style="margin:-4px 0 0;font-size:13px"></p>';
+  if(novo){
+    h+='<div class="full"><b style="font-size:15px">Frascos</b> <span class="muted" id="xCnt" style="font-size:13px"></span><div id="xG"></div><button type="button" class="link" id="xGm">+ Juntar outro tratamento</button></div>';
+  }
+  h+='<details class="full"'+(novo?'':' open')+'><summary class="muted" style="cursor:pointer;font-size:14px">Condições nesta experiência</summary><div class="form" style="margin-top:8px"><label>Temperatura (°C)<input id="xcT" value="'+esc(c.temp||"")+'"></label><label>Humidade (%)<input id="xcH" value="'+esc(c.hum||"")+'"></label><label>Luz (µmol m⁻² s⁻¹)<input id="xcL" value="'+esc(c.luz||"")+'"></label><label>Fotoperíodo (h)<input id="xcF" value="'+esc(c.foto||"")+'"></label></div></details>';
+  h+='<label class="full">Notas<textarea id="xX">'+esc(o.notes||"")+'</textarea></label></div>';
+  h+='<div class="acts">'+(novo?'':'<button class="danger" id="xDel">Apagar</button>')+'<button id="xNo">Cancelar</button><span class="sp"></span><button class="primary" id="xOk">'+(novo?'Criar':'Guardar')+'</button></div>';
+  folha(h,function(){
+    function diaSem(){var v=$("#xS").value;$("#xSd").textContent=v?"Começa "+DIAS_S[dDe(v).getDay()]+(dDe(v).getDay()!==1?". Normalmente começam à 2.ª feira.":"."):""}
+    $("#xS").oninput=diaSem;diaSem();
+    var grupos=[];
+    function linhaG(g,i){return '<div class="row grp" data-g="'+i+'"><input placeholder="Tratamento (ex.: Controlo)" value="'+esc(g.trat)+'" data-k="trat" style="flex:2;min-width:120px"><input type="number" min="1" max="25" value="'+g.n+'" data-k="n" style="width:70px;flex:none" aria-label="Quantos frascos"><select data-k="vol" style="width:auto;flex:none" aria-label="Volume"><option value="100"'+(g.vol==="100"?" selected":"")+'>100 mL</option><option value="250"'+(g.vol==="250"?" selected":"")+'>250 mL</option><option value="x"'+(g.vol!=="100"&&g.vol!=="250"?" selected":"")+'>outro</option></select>'+(g.vol!=="100"&&g.vol!=="250"?'<input data-k="volx" value="'+esc(g.vol)+'" inputmode="decimal" style="width:70px;flex:none" placeholder="mL">':'')+'<button type="button" class="link" data-rmg aria-label="Tirar">✕</button></div>'}
+    function desenhaG(){if(!$("#xG"))return;$("#xG").innerHTML=grupos.map(linhaG).join("");var tot=grupos.reduce(function(s,g){return s+(parseInt(g.n,10)||0)},0);
+      $("#xCnt").textContent=tot+" de "+MAX_FRASCOS+(tot>MAX_FRASCOS?" (demasiados)":"");
+      $$("#xG [data-k]").forEach(function(i){i.oninput=i.onchange=function(){var g=grupos[+i.closest(".grp").dataset.g],k=i.dataset.k;
+        if(k==="vol"){g.vol=i.value==="x"?"":i.value;desenhaG();return}if(k==="volx"){g.vol=i.value;return}g[k]=i.value;if(k==="n")desenhaG()}});
+      $$("#xG [data-rmg]").forEach(function(b){b.onclick=function(){grupos.splice(+b.closest(".grp").dataset.g,1);desenhaG()}})}
+    if(novo){grupos.push({trat:"Controlo",n:"3",vol:"250"});desenhaG();
+      $("#xGm").onclick=function(){var v=grupos.length?grupos[0].vol:"250";grupos.push({trat:"",n:"3",vol:v});desenhaG();var ins=$$("#xG [data-k=trat]");ins[ins.length-1].focus()}}
+    $("#xNo").onclick=fecharFolha;
+    if($("#xDel"))$("#xDel").onclick=function(){pergunta("Apagar a experiência «"+ex.name+"» de vez?","Apagar",true).then(function(ok){if(!ok)return;prog("A apagar…");call("apagarExperiencia",S.pin,ex.id).then(function(d){prog("");fecharFolha();S.v={n:"fito"};upd(d)}).catch(erro)})};
+    $("#xOk").onclick=function(){
+      var x=Object.assign({},o,{name:$("#xN").value.trim(),start:$("#xS").value,dias:String(Math.max(2,Math.min(14,parseInt($("#xD").value,10)||5))),notes:$("#xX").value.trim(),
+        cond:JSON.stringify({temp:$("#xcT").value.trim(),hum:$("#xcH").value.trim(),luz:$("#xcL").value.trim(),foto:$("#xcF").value.trim()})});
+      if(!x.name){toast("Falta o nome.");return}if(!x.start){toast("Falta o primeiro dia.");return}
+      if(novo){
+        var fr=[],conta={};grupos.forEach(function(g){var t=String(g.trat||"").trim()||"Sem tratamento",n=Math.max(0,parseInt(g.n,10)||0);for(var i=0;i<n;i++){conta[t]=(conta[t]||0)+1;fr.push({id:"F"+(fr.length+1),name:t+" "+conta[t],trat:t,vol:String(g.vol||"")})}});
+        if(fr.length>MAX_FRASCOS){toast("No máximo "+MAX_FRASCOS+" frascos.");return}
+        x.volume=fr.length?fr[0].vol:"";x.frascos=JSON.stringify(fr);x.layouts=JSON.stringify(geraLayouts(x,fr,0));
+        if(passada){x.status="terminada";x.endAt=dIso(dDe(x.start,nDias(x)-1))}else{x.status="decorrer";if(exAtiva()){toast("Já há uma experiência a decorrer. Termina-a primeiro.",4000);return}}
+        gravaExp(x,passada?"Experiência passada guardada":"Experiência criada").then(function(d){var id=d.ultimo;if(passada){S.v={n:"fito",ex:id};render();var e=exDe(id);if(e)fazPdf(e,true)}})
+      }else{
+        if(String(x.dias)!==String(ex.dias)||x.start!==ex.start){var frs=exJ(ex,"frascos",[]);x.layouts=JSON.stringify(geraLayouts(x,frs,ex.status==="terminada"?99:Math.max(0,diaHoje(x))))}
+        gravaExp(x,"Experiência guardada");
+      }
+    };
+  });
+}
+
+/* frascos: nome, tratamento e volume de cada um */
+function formFrascos(ex){
+  var fr=exJ(ex,"frascos",[]).map(function(f){return Object.assign({},f)});
+  var h='<h3>Frascos de «'+esc(ex.name)+'»</h3><p class="sub">No máximo '+MAX_FRASCOS+'. O volume do primeiro frasco é o habitual para os seguintes.</p><div id="ffL"></div><button type="button" class="link" id="ffMais">+ Juntar frasco</button>';
+  h+='<datalist id="dlTr">'+Object.keys(coresTrat(fr)).map(function(t){return '<option value="'+esc(t)+'">'}).join("")+'</datalist>';
+  h+='<div class="acts"><button id="ffNo">Cancelar</button><span class="sp"></span><button class="primary" id="ffOk">Guardar</button></div>';
+  folha(h,function(){
+    function desenha(){$("#ffL").innerHTML='<table class="ftab ed"><thead><tr><th>Nº</th><th>Nome</th><th>Tratamento</th><th>mL</th><th></th></tr></thead><tbody>'+fr.map(function(f,i){return '<tr data-i="'+i+'"><td>'+(i+1)+'</td><td><input data-k="name" value="'+esc(f.name)+'"></td><td><input data-k="trat" list="dlTr" value="'+esc(f.trat||"")+'"></td><td><input data-k="vol" inputmode="decimal" value="'+esc(f.vol||"")+'" class="w-s"></td><td><button type="button" class="link" data-rm aria-label="Tirar">✕</button></td></tr>'}).join("")+'</tbody></table>';
+      $$("#ffL [data-k]").forEach(function(i){i.oninput=function(){fr[+i.closest("tr").dataset.i][i.dataset.k]=i.value}});
+      $$("#ffL [data-rm]").forEach(function(b){b.onclick=function(){fr.splice(+b.closest("tr").dataset.i,1);desenha()}})}
+    desenha();
+    $("#ffMais").onclick=function(){if(fr.length>=MAX_FRASCOS){toast("Já tem "+MAX_FRASCOS+" frascos.");return}var ult=fr[fr.length-1]||{},n=1;while(fr.some(function(f){return f.id==="F"+n}))n++;
+      fr.push({id:"F"+n,name:(ult.trat||"Frasco")+" "+(fr.filter(function(f){return f.trat===ult.trat}).length+1),trat:ult.trat||"",vol:(fr[0]&&fr[0].vol)||ex.volume||""});desenha()};
+    $("#ffNo").onclick=fecharFolha;
+    $("#ffOk").onclick=function(){if(fr.some(function(f){return !String(f.name).trim()})){toast("Há frascos sem nome.");return}
+      var antes=exJ(ex,"frascos",[]).map(function(f){return f.id}).sort().join(),depois=fr.map(function(f){return f.id}).sort().join();
+      var x=Object.assign({},ex,{frascos:JSON.stringify(fr),volume:ex.volume||(fr[0]&&fr[0].vol)||""});
+      if(antes!==depois&&ex.status!=="terminada")x.layouts=JSON.stringify(geraLayouts(ex,fr,Math.max(0,diaHoje(ex))));
+      gravaExp(x,"Frascos guardados")};
+  });
+}
+
+/* ---------- PDF com o resumo da experiência ---------- */
+var URLPDF="https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/jspdf\/2.5.1\/jspdf.umd.min.js",pdfP=null;
+function carregaPdf(){if(window.jspdf)return Promise.resolve();if(!pdfP)pdfP=carregaScript(URLPDF).catch(function(e){pdfP=null;throw e});return pdfP}
+function pTxt(s){return String(s==null?"":s).replace(/[−–—]/g,"-").replace(/⁻²/g,"-2").replace(/⁻¹/g,"-1").replace(/[^\u0000-ÿ€–—‘’“”•…]/g,"")}
+function rgb(hex){var n=parseInt(hexN(hex).slice(1),16);return [n>>16&255,n>>8&255,n&255]}
+function fazPdf(ex,guardar){prog("A preparar o PDF…");carregaPdf().then(function(){var r=pdfExp(ex);prog("");
+  var nome=("Fitoclima "+ex.name+" "+ex.start).replace(/[^\wÀ-ÿ .-]+/g," ").replace(/\s+/g," ").trim();
+  abrirImagem(r.uri,nome+".pdf");
+  if(guardar)call("guardarPdfExp",S.pin,ex.id,nome,r.b64).then(function(d){S.d=d;toast("PDF guardado no Drive, na pasta Experiências.",3500)}).catch(erro)}).catch(function(e){prog("");toast("Não consegui preparar o PDF: "+((e&&e.message)||e),5000)})}
+function pdfExp(ex){
+  var J=window.jspdf.jsPDF,doc=new J({unit:"mm",format:"a4"}),W=210,H=297,M=16,y=0,AC=[31,90,133],TX=[19,32,42],MU=[82,99,111],LI=[211,221,228];
+  var fr=exJ(ex,"frascos",[]),L=exJ(ex,"layouts",[]),n=nDias(ex),cores=coresTrat(fr),c=exJ(ex,"cond",fito()),d0=dDe(ex.start),d1=dDe(ex.start,n-1);
+  function T(s,x,yy,o){doc.text(pTxt(s),x,yy,o||{})}
+  function cab(){doc.setFillColor(AC[0],AC[1],AC[2]);doc.rect(0,0,W,30,"F");doc.setTextColor(200,222,238);doc.setFont("helvetica","normal");doc.setFontSize(9);T("CRIOCAIXAS  ·  FITOCLIMA  ·  RESUMO DE EXPERIÊNCIA",M,11);
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);T(doc.splitTextToSize(pTxt(ex.name),W-2*M)[0],M,22);y=40}
+  function novaPag(){doc.addPage();cab()}
+  function precisa(h){if(y+h>H-18)novaPag()}
+  function titulo(s){precisa(14);doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(AC[0],AC[1],AC[2]);T(s.toUpperCase(),M,y);doc.setDrawColor(AC[0],AC[1],AC[2]);doc.setLineWidth(.4);doc.line(M,y+1.8,W-M,y+1.8);y+=8}
+  cab();
+  /* ficha */
+  var info=[["Início",DIAS_S[d0.getDay()]+", "+dTxt(d0)],["Fim",DIAS_S[d1.getDay()]+", "+dTxt(d1)],["Duração",n+" dias"],["Frascos",String(fr.length)],["Volume habitual",(ex.volume||"—")+" mL"],["Estado",ex.status==="terminada"?"Terminada":"A decorrer"]];
+  var cw=(W-2*M)/3;doc.setDrawColor(LI[0],LI[1],LI[2]);doc.setLineWidth(.2);
+  info.forEach(function(it,i){var x=M+(i%3)*cw,yy=y+Math.floor(i/3)*15;doc.setFillColor(243,246,248);doc.roundedRect(x,yy,cw-3,12,1.5,1.5,"F");doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(MU[0],MU[1],MU[2]);T(it[0].toUpperCase(),x+3,yy+4.5);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(TX[0],TX[1],TX[2]);T(it[1],x+3,yy+9.5)});
+  y+=33;
+  titulo("Condições do Fitoclima");
+  var cc=[["Temperatura",(c.temp||"—")+" °C"],["Luz",(c.luz||"—")+" µmol m-2 s-1"],["Fotoperíodo",(c.foto||"—")+" h (luz:escuro)"],["Humidade relativa",(c.hum||"—")+" %"]],cw4=(W-2*M)/4;
+  cc.forEach(function(it,i){var x=M+i*cw4;doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(MU[0],MU[1],MU[2]);T(it[0].toUpperCase(),x,y);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(TX[0],TX[1],TX[2]);T(it[1],x,y+5.5)});
+  y+=13;
+  titulo("Tratamentos");
+  var tx=M;Object.keys(cores).forEach(function(t){var q=fr.filter(function(f){return (f.trat||"—")===t}).length,lab=pTxt(t+" ("+q+")");doc.setFontSize(9.5);doc.setFont("helvetica","normal");var w=doc.getTextWidth(lab)+10;
+    if(tx+w>W-M){tx=M;y+=7}var k=rgb(cores[t]);doc.setFillColor(k[0],k[1],k[2]);doc.circle(tx+2,y-1.2,1.8,"F");doc.setTextColor(TX[0],TX[1],TX[2]);T(lab,tx+5.5,y);tx+=w+4});
+  y+=9;
+  titulo("Frascos");
+  var cols=[[M,"Nº",12],[M+12,"Nome",62],[M+74,"Tratamento",62],[M+136,"Volume",42]];
+  function cabT(){doc.setFillColor(AC[0],AC[1],AC[2]);doc.rect(M,y-4.5,W-2*M,7,"F");doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(255,255,255);cols.forEach(function(cl){T(cl[1],cl[0]+2,y)});y+=6}
+  cabT();
+  fr.forEach(function(f,i){if(y>H-22){novaPag();cabT()}if(i%2){doc.setFillColor(243,246,248);doc.rect(M,y-4.3,W-2*M,6.2,"F")}doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(TX[0],TX[1],TX[2]);
+    T(String(i+1),cols[0][0]+2,y);T(doc.splitTextToSize(pTxt(f.name),58)[0],cols[1][0]+2,y);var k=rgb(cores[f.trat||"—"]);doc.setFillColor(k[0],k[1],k[2]);doc.circle(cols[2][0]+3.2,y-1.2,1.4,"F");T(doc.splitTextToSize(pTxt(f.trat||""),54)[0],cols[2][0]+6,y);T((f.vol||ex.volume||"—")+" mL",cols[3][0]+2,y);y+=6.2});
+  y+=6;
+  titulo("Disposição dos frascos na câmara");
+  doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(MU[0],MU[1],MU[2]);T("Disposição aleatória diária em 4 colunas. No último dia não há nova disposição.",M,y);y+=6;
+  var gw=(W-2*M-8)/2,cel=gw/4,ch=13,rows=Math.max(1,Math.ceil(fr.length/4)),gh=rows*ch+9;
+  for(var dI=0;dI<n-1;dI++){var col=dI%2;if(col===0)precisa(gh+4);var gx=M+col*(gw+8),gy=y,dd=dDe(ex.start,dI);
+    doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(TX[0],TX[1],TX[2]);T(DIAS_S[dd.getDay()].charAt(0).toUpperCase()+DIAS_S[dd.getDay()].slice(1)+", "+dTxt(dd),gx,gy);
+    (L[dI]||[]).forEach(function(id,k){var f=fr.filter(function(z){return z.id===id})[0],x=gx+(k%4)*cel,yy=gy+3+Math.floor(k/4)*ch;
+      if(!f){doc.setDrawColor(LI[0],LI[1],LI[2]);doc.rect(x+.5,yy,cel-1,ch-1);return}var kk=rgb(cores[f.trat||"—"]);
+      doc.setFillColor(Math.round(kk[0]*.18+255*.82),Math.round(kk[1]*.18+255*.82),Math.round(kk[2]*.18+255*.82));doc.setDrawColor(kk[0],kk[1],kk[2]);doc.setLineWidth(.3);doc.roundedRect(x+.5,yy,cel-1,ch-1,1,1,"FD");
+      doc.setFillColor(kk[0],kk[1],kk[2]);doc.rect(x+.5,yy,1.4,ch-1,"F");
+      doc.setFont("helvetica","normal");doc.setFontSize(5.8);doc.setTextColor(MU[0],MU[1],MU[2]);T(posTxt(k),x+3,yy+3.4);
+      doc.setFont("helvetica","bold");doc.setFontSize(6.6);doc.setTextColor(TX[0],TX[1],TX[2]);doc.splitTextToSize(pTxt(f.name),cel-4.5).slice(0,3).forEach(function(l,li){T(l,x+3,yy+6.4+li*2.6)})});
+    if(col===1||dI===n-2)y+=gh+3}
+  if(ex.notes){y+=3;titulo("Notas");doc.setFont("helvetica","normal");doc.setFontSize(9.5);doc.setTextColor(TX[0],TX[1],TX[2]);doc.splitTextToSize(pTxt(ex.notes),W-2*M).forEach(function(l){precisa(6);T(l,M,y);y+=5})}
+  var np=doc.getNumberOfPages(),ag=new Date();
+  for(var p=1;p<=np;p++){doc.setPage(p);doc.setDrawColor(LI[0],LI[1],LI[2]);doc.setLineWidth(.2);doc.line(M,H-12,W-M,H-12);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(MU[0],MU[1],MU[2]);
+    T("Gerado pela Criocaixas em "+dTxt(ag)+" "+("0"+ag.getHours()).slice(-2)+":"+("0"+ag.getMinutes()).slice(-2),M,H-7);T("Página "+p+" de "+np,W-M,H-7,{align:"right"})}
+  var b64=doc.output("datauristring").split(",").pop();return {uri:"data:application/pdf;base64,"+b64,b64:b64};
+}
+
 /* ---------- etiquetas QR ---------- */
 function linkCaixa(c){return S.d.pagina+"?caixa="+encodeURIComponent(c.id)}
 function desenhaEtiqueta(g,c,x,y,w,hh){
@@ -842,6 +1084,7 @@ function voltarApp(){
     if(v.eq){ir({n:"3d"});return true}
     return topoSair();
   }
+  if(v.n==="fito"&&v.ex){ir({n:"fito"});return true}
   if(v.n==="box"){var c=cxDe(v.id);ir(c&&c.eq?{n:"eq",id:c.eq}:{n:"home"});return true}
   if(v.n!=="home"){ir({n:"home"});return true}
   return topoSair();
@@ -1189,13 +1432,23 @@ function aparelhos(R,tot,c,zp){
   var vj=bloco(cw-.12,.55,.015,vidro);vj.position.set(0,1.45,.38);cp.add(vj);
   var lu=new THREE.Mesh(new THREE.PlaneGeometry(cw-.2,.06),new THREE.MeshBasicMaterial({color:0xeaf6ff}));lu.position.set(0,1.93,.395);cp.add(lu);
   var rc=rotulo(["Capela"],.5);rc.position.set(0,ch2+.18,0);cp.add(rc);
-  /* estufa de incubação à direita da bancada */
-  var es=new THREE.Group();es.position.set(bx+bW/2+.5,0,-.15);R.add(es);
-  var eb=bloco(.75,1.7,.7,branco);eb.position.y=.85;es.add(eb);
-  var ej=bloco(.5,.9,.01,vidro);ej.position.set(0,1.05,.355);es.add(ej);
-  [.8,1.1,1.35].forEach(function(y){var pr2=bloco(.48,.01,.5,inox);pr2.position.set(0,y,0);es.add(pr2)});
-  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.2,.07),new THREE.MeshBasicMaterial({map:texTxt(["20 °C"],128,44,"#13202a","#ffcf70",28)}));ed.position.set(0,1.58,.352);es.add(ed);
-  var re=rotulo(["Estufa"],.45);re.position.set(0,1.95,0);es.add(re);
+  /* Fitoclima (câmara de crescimento) à direita da bancada, com os frascos da experiência a decorrer */
+  var es=new THREE.Group();es.position.set(bx+bW/2+.55,0,-.15);R.add(es);pick(es,{t:"fito"});
+  var fc=fito(),eb=bloco(.85,1.95,.72,branco);eb.position.y=.975;es.add(eb);
+  var ej=bloco(.66,1.25,.01,vidro);ej.position.set(0,1.0,.365);es.add(ej);
+  var moldura=bloco(.7,1.29,.008,mat("#c9d2d8"));moldura.position.set(0,1.0,.358);es.add(moldura);
+  var interior=bloco(.66,1.25,.005,mat("#e9f3e4",{emissive:new THREE.Color("#33402c"),roughness:.9}));interior.position.set(0,1.0,-.3);es.add(interior);
+  var prY=[.45,.75,1.05,1.35];
+  prY.forEach(function(y){var pr2=bloco(.64,.01,.6,inox);pr2.position.set(0,y,0);es.add(pr2);var lz=new THREE.Mesh(new THREE.PlaneGeometry(.6,.03),new THREE.MeshBasicMaterial({color:0xfff8dc}));lz.rotation.x=Math.PI/2;lz.position.set(0,y+.29,.1);es.add(lz)});
+  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,.362);es.add(ed);
+  var exA=exAtiva();
+  if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=Math.max(0,Math.min(lays.length-1,diaHoje(exA))),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs);
+    lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0];if(!f)return;var r=Math.floor(k/4),cI=k%4,sh=Math.floor(r/2);if(sh>3)return;
+      var x=-.225+cI*.15,z=r%2?-.12:.12,y=prY[sh]+.005;var big=(f.vol||exA.volume)>=200;
+      var er=new THREE.Mesh(new THREE.CylinderGeometry(big?.016:.013,big?.055:.044,big?.13:.1,18),vidro);er.position.set(x,y+(big?.065:.05),z);es.add(er);
+      var cu=new THREE.Mesh(new THREE.CylinderGeometry(big?.033:.027,big?.05:.04,big?.045:.035,18),mat(cor3[f.trat||"—"],{transparent:true,opacity:.85}));cu.position.set(x,y+(big?.025:.02),z);es.add(cu);
+      var ro=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.02,10),mat("#f2f4f5"));ro.position.set(x,y+(big?.14:.11),z);es.add(ro)})}
+  var re=rotulo(["Fitoclima",exA?exA.name:"sem experiência"],.62);re.position.set(0,2.18,0);es.add(re);
   /* prateleira na parede, por cima da bancada */
   if(c.cena==="lab"||c.cena==="sala"){
     var pr3=bloco(bW,.03,.25,mat("#dfe5e8"));pr3.position.set(bx,1.75,zp+.13);R.add(pr3);
@@ -1316,7 +1569,7 @@ function toque3D(ev){
   var hits=ray.intersectObjects(vis,true),prim={};
   hits.forEach(function(h){var o=h.object,d=null;while(o&&!d){d=o.userData.pick;o=o.parent}if(d&&!prim[d.t])prim[d.t]={d:d,h:h}});
   /* o que está mais à mão ganha: tubos e tampa, depois caixas e gavetas, e só no fim a porta */
-  var ordem=S.v.box?["tubo","slot","tampa","porta"]:["box","gav","gavvazia","porta","eq"];
+  var ordem=S.v.box?["tubo","slot","tampa","porta"]:["box","gav","gavvazia","porta","eq","fito"];
   for(var i=0;i<ordem.length;i++){var x=prim[ordem[i]];if(!x)continue;var d=x.d;
     if(d.t==="porta"){if(S.v.eq===d.id){ir({n:"3d"});return}ir({n:"3d",eq:d.id});return}
     if(d.t==="eq"){if(S.v.eq===d.id)continue;ir({n:"3d",eq:d.id});return}
@@ -1330,6 +1583,7 @@ function toque3D(ev){
     if(d.t==="gav"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir(S.v.gav===d.key?{n:"3d",eq:d.eq}:{n:"3d",eq:d.eq,gav:d.key});return}
     if(d.t==="box"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}var gk=T3.gavDe[d.id];
       if(gk&&S.v.gav!==gk){ir({n:"3d",eq:d.eq,gav:gk});return}ir({n:"3d",eq:d.eq,gav:gk||"",box:d.id});return}
+    if(d.t==="fito"){ir({n:"fito"});return}
     if(d.t==="tubo"){var a=amDe(d.id);if(!a)return;escolheTubo(a.id);ficha(a);return}
     if(d.t==="slot"){var cx=cxDe(d.id),dm=dimsCx(cx),loc=x.h.object.worldToLocal(x.h.point.clone());
       var c=Math.floor((loc.x+dm.w/2-.006)/dm.p),r=Math.floor((loc.z+dm.d/2-.006)/dm.p);

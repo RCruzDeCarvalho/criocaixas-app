@@ -1,8 +1,8 @@
 // Criocaixas offline: guarda a app no telemóvel para abrir sem rede.
 // Os dados não passam por aqui (vivem na IndexedDB e vão para a folha pelo local.js).
-const CACHE = 'criocaixas-offline-v1';
+const CACHE = 'criocaixas-offline-v2';
 const BASE = ['./', 'index.html', 'local.js', 'manifest.json', '../config.js',
-  '../vendor/three.min.js', '../vendor/OrbitControls.js', '../vendor/qrcode.js', '../vendor/jsQR.js',
+  '../vendor/three.min.js', '../vendor/OrbitControls.js', '../vendor/qrcode.js', '../vendor/jsQR.js', '../vendor/jspdf.umd.min.js',
   '../icons/icon-192.png', '../icons/icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -55,7 +55,7 @@
 
   /* ---------- utilidades ---------- */
   const copia = o => JSON.parse(JSON.stringify(o));
-  const TAB = { eq: 'eqs', cx: 'caixas', am: 'amostras' };
+  const TAB = { eq: 'eqs', cx: 'caixas', am: 'amostras', ex: 'exps' };
   let ultimoM = 0;
   function agoraM() { const t = Math.max(Date.now(), ultimoM + 1); ultimoM = t; return t; }
   function agoraTxt(m) { const d = new Date(m || Date.now()), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
@@ -73,6 +73,7 @@
     if ('unidades' in d) o.unidades = lista(d.unidades, /\s*,\s*/);
     if ('meios' in d) o.meios = lista(d.meios, /\s*,\s*/);
     if ('recipientes' in d) o.recipientes = lista(d.recipientes, /\s*,\s*(?![0-9])/);
+    if ('fitoclima' in d) { try { o.fitoclima = JSON.parse(d.fitoclima); } catch (e) { /* fica como estava */ } }
     return o;
   }
 
@@ -80,6 +81,8 @@
   function aplicar(d, op) {
     if (op.t === 'hist') { d.hist.unshift({ at: op.m, id: op.id, txt: op.txt }); return; }
     if (op.t === 'defs') { d.defs = defsDeTexto(op.d, d.defs); return; }
+    if (op.t === 'pdf') return;
+    if (!d[TAB[op.tab]]) d[TAB[op.tab]] = [];
     const arr = d[TAB[op.tab]];
     if (op.t === 'del') { const i = arr.findIndex(x => x.id === op.id); if (i >= 0) arr.splice(i, 1); return; }
     const i = arr.findIndex(x => x.id === op.o.id);
@@ -202,6 +205,23 @@
       await verificarLocal(pin);
       if (L.d.caixas.some(c => c.eq === id)) throw new Error('Este equipamento ainda tem caixas. Muda-as de sítio ou apaga-as primeiro.');
       mudar([{ t: 'del', tab: 'eq', id, m: agoraM() }, hist(id, 'Equipamento apagado')]);
+      return copia(L.d);
+    },
+    async guardarExperiencia(pin, o) {
+      await verificarLocal(pin);
+      if (!L.d.exps) L.d.exps = [];
+      const novo = !o.id, id = novo ? novoId('EX', L.d.exps) : o.id;
+      mudar([up('ex', Object.assign({}, o, { id })), hist(id, (novo ? 'Experiência nova: ' : 'Experiência alterada: ') + (o.name || ''))]);
+      const d = copia(L.d); d.ultimo = id; return d;
+    },
+    async apagarExperiencia(pin, id) {
+      await verificarLocal(pin);
+      mudar([{ t: 'del', tab: 'ex', id, m: agoraM() }, hist(id, 'Experiência apagada')]);
+      return copia(L.d);
+    },
+    async guardarPdfExp(pin, id, nome, b64) {
+      await verificarLocal(pin);
+      mudar([{ t: 'pdf', id, nome, b64, m: agoraM() }]);
       return copia(L.d);
     },
     async guardarDefinicoes(pin, d) {

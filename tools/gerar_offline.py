@@ -31,6 +31,7 @@ t = troca(t, '<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min
           '<script src="../vendor/jsQR.js"></script>')
 t = troca(t, '"https:\\/\\/cdnjs.cloudflare.com\\/ajax\\/libs\\/three.js\\/r128\\/three.min.js"', '"..\\/vendor\\/three.min.js"')
 t = troca(t, '"https:\\/\\/cdn.jsdelivr.net\\/npm\\/three@0.128.0\\/examples\\/js\\/controls\\/OrbitControls.js"', '"..\\/vendor\\/OrbitControls.js"')
+t = troca(t, '"https:\\/\\/cdnjs.cloudflare.com\\/ajax\\/libs\\/jspdf\\/2.5.1\\/jspdf.umd.min.js"', '"..\\/vendor\\/jspdf.umd.min.js"')
 t = troca(t, '<head><base target="_top"><meta charset="utf-8">',
           '<head><meta charset="utf-8">\n'
           '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'

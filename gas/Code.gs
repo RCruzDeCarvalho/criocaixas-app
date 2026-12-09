@@ -33,6 +33,12 @@ const AM_COLS = [
 ];
 const AM_EDITAVEIS = ['box', 'pos', 'name', 'type', 'origin', 'conc', 'unit', 'medium', 'vol', 'date', 'exp',
   'project', 'notes', 'status', 'outAt', 'vessel'];
+const EX_COLS = [
+  ['id', 'ID'], ['name', 'Nome'], ['start', 'Início'], ['dias', 'Dias'], ['status', 'Estado'], ['volume', 'Volume'],
+  ['notes', 'Notas'], ['frascos', 'Frascos (JSON)'], ['layouts', 'Disposições (JSON)'], ['cond', 'Condições (JSON)'],
+  ['endAt', 'Terminada em'], ['pdf', 'PDF'], ['updatedAt', 'Actualizado em'], ['mtime', 'Modificado (ms)']
+];
+const EX_EDITAVEIS = ['name', 'start', 'dias', 'status', 'volume', 'notes', 'frascos', 'layouts', 'cond', 'endAt', 'pdf'];
 // Estados: "" ou "Na caixa" (no sítio), "Fora" (retirado mas volta, o lugar fica guardado), "Gasta" (acabou, o lugar fica livre)
 
 const DEF_INICIAIS = {
@@ -42,7 +48,8 @@ const DEF_INICIAIS = {
   meios: 'Metanol, Água, DMSO, Acetonitrilo, Glicerol 15%, f/2, Meio de cultura',
   recipientes: 'Criotubo 2 mL, Criotubo 1,2 mL, Criotubo 5 mL, Microtubo 0,5 mL, Microtubo 1,5 mL, Microtubo 2 mL, ' +
     'Tubo de PCR 0,2 mL, Vial âmbar 2 mL, Vial transparente 2 mL, Vial 4 mL, Vial de cintilação 20 mL, ' +
-    'Falcon 15 mL, Falcon 50 mL, Frasco de vidro, Poço de placa, Palhinha (straw), Saco'
+    'Falcon 15 mL, Falcon 50 mL, Frasco de vidro, Poço de placa, Palhinha (straw), Saco',
+  fitoclima: '{"temp":"20","luz":"100","foto":"16:8","hum":"70"}'
 };
 
 const EQ_INICIAIS = [
@@ -127,6 +134,8 @@ function folha_() {
     props_().setProperty('seq:EQ', String(EQ_INICIAIS.length));
   }
   garantirColunas_(ss.getSheetByName('Equipamentos'), EQ_COLS);
+  if (!ss.getSheetByName('Experiencias')) cabecalho_(ss.insertSheet('Experiencias'), EX_COLS.map(c => c[1]));
+  garantirColunas_(ss.getSheetByName('Experiencias'), EX_COLS);
   if (!ss.getSheetByName('Historico')) cabecalho_(ss.insertSheet('Historico'), ['Data', 'ID', 'Alteração']);
   if (!ss.getSheetByName('Definicoes')) {
     const sh = ss.insertSheet('Definicoes');
@@ -217,7 +226,8 @@ function lerDefinicoes_(ss) {
     projectos: lista(d.projectos, /\s*,\s*/),
     unidades: lista(d.unidades, /\s*,\s*/),
     meios: lista(d.meios, /\s*,\s*/),
-    recipientes: lista(d.recipientes || DEF_INICIAIS.recipientes, /\s*,\s*(?![0-9])/)
+    recipientes: lista(d.recipientes || DEF_INICIAIS.recipientes, /\s*,\s*(?![0-9])/),
+    fitoclima: (function () { try { return JSON.parse(d.fitoclima || DEF_INICIAIS.fitoclima); } catch (e) { return JSON.parse(DEF_INICIAIS.fitoclima); } })()
   };
 }
 
@@ -226,11 +236,12 @@ function lerTudo_() {
   const eqs = ler_(ss.getSheetByName('Equipamentos'), EQ_COLS);
   const caixas = ler_(ss.getSheetByName('Caixas'), CX_COLS);
   const amostras = ler_(ss.getSheetByName('Amostras'), AM_COLS);
+  const exps = ler_(ss.getSheetByName('Experiencias'), EX_COLS);
   const h = ss.getSheetByName('Historico');
   const n = h.getLastRow() - 1;
   const hv = n > 0 ? h.getRange(Math.max(2, h.getLastRow() - 299), 1, Math.min(300, n), 3).getValues() : [];
   const hist = hv.reverse().map(x => ({ at: x[0] instanceof Date ? x[0].getTime() : Date.parse(x[0]) || 0, id: String(x[1]), txt: String(x[2]) }));
-  return { eqs, caixas, amostras, hist, defs: lerDefinicoes_(ss), folha: ss.getUrl(), pagina: PAGINA };
+  return { eqs, caixas, amostras, exps, hist, defs: lerDefinicoes_(ss), folha: ss.getUrl(), pagina: PAGINA };
 }
 
 function getData(pin) {
@@ -441,7 +452,8 @@ function guardarDefinicoes(pin, d) {
 const TABS_ = {
   eq: { folha: 'Equipamentos', cols: EQ_COLS, ed: EQ_EDITAVEIS },
   cx: { folha: 'Caixas', cols: CX_COLS, ed: CX_EDITAVEIS },
-  am: { folha: 'Amostras', cols: AM_COLS, ed: AM_EDITAVEIS }
+  am: { folha: 'Amostras', cols: AM_COLS, ed: AM_EDITAVEIS },
+  ex: { folha: 'Experiencias', cols: EX_COLS, ed: EX_EDITAVEIS }
 };
 
 function json_(o) {
@@ -482,6 +494,7 @@ function aplicarOps_(ops) {
   const hist = [];
   ops.forEach(op => {
     try {
+      if (op.t === 'pdf') { guardarPdf_(ss, op.id, op.nome, op.b64); return; }
       if (op.t === 'hist') { hist.push([new Date(op.m || Date.now()), String(op.id || '—'), String(op.txt || '')]); return; }
       if (op.t === 'defs') {
         const sh = ss.getSheetByName('Definicoes');
@@ -526,4 +539,44 @@ function aplicarOps_(ops) {
     h.getRange(h.getLastRow() + 1, 1, hist.length, 3).setValues(hist);
   }
   return erros;
+}
+
+/* ================= FITOCLIMA: experiências ================= */
+
+/** Guarda o PDF de uma experiência na pasta Criocaixas › Experiências e liga-o à experiência. */
+function guardarPdf_(ss, id, nome, b64) {
+  const base = pastaBase_(), it = base.getFoldersByName('Experiências');
+  const pasta = it.hasNext() ? it.next() : base.createFolder('Experiências');
+  const nomeF = String(nome || id || 'experiencia').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf';
+  const velhos = pasta.getFilesByName(nomeF);
+  while (velhos.hasNext()) velhos.next().setTrashed(true);
+  const f = pasta.createFile(Utilities.newBlob(Utilities.base64Decode(String(b64 || '')), 'application/pdf', nomeF));
+  const sh = ss.getSheetByName('Experiencias'), m = mapa_(sh), r = m.linha[id];
+  if (r) sh.getRange(r, m.head.indexOf('PDF') + 1).setValue(f.getUrl());
+  return f.getUrl();
+}
+
+function guardarExperiencia(pin, o) {
+  verificar_(pin);
+  return comLock_(() => {
+    const ss = folha_();
+    const novo = !o.id;
+    const id = gravar_(ss.getSheetByName('Experiencias'), EX_COLS, EX_EDITAVEIS, [o], 'EX', 3)[0];
+    registar_(id, (novo ? 'Experiência nova: ' : 'Experiência alterada: ') + (o.name || ''));
+    const d = lerTudo_(); d.ultimo = id; return d;
+  });
+}
+
+function apagarExperiencia(pin, id) {
+  verificar_(pin);
+  return comLock_(() => {
+    apagar_(folha_().getSheetByName('Experiencias'), id);
+    registar_(id, 'Experiência apagada');
+    return lerTudo_();
+  });
+}
+
+function guardarPdfExp(pin, id, nome, b64) {
+  verificar_(pin);
+  return comLock_(() => { guardarPdf_(folha_(), id, nome, b64); return lerTudo_(); });
 }
