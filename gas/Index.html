@@ -113,7 +113,7 @@ h2.pt{font-size:22px;margin:2px 0 4px;display:flex;align-items:center;gap:10px}
 .gh{font:600 11px var(--mono);color:var(--muted);text-align:center}
 .cell{position:relative;aspect-ratio:1;min-height:0;padding:0;border-radius:6px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:var(--surface);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .cell .cap{position:absolute;inset:9%;border-radius:50%;background:var(--t);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
-.cell span{position:relative;font:600 clamp(7px,1.9vw,11px)/1 var(--f);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:clip}
+.cell span{position:relative;font:600 clamp(7px,1.9vw,11px)/1 var(--f);color:var(--tc,#fff);text-shadow:0 1px 1px rgba(0,0,0,.35);max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:clip}
 .cell.empty span{color:var(--muted);text-shadow:none;font-weight:400;opacity:.55}
 .cell.out .cap{background:transparent;border:2px dashed var(--t);box-shadow:none}
 .cell.out span{color:var(--ink);text-shadow:none}
@@ -435,7 +435,7 @@ function vBox(){
       for(c=0;c<nC(cx);c++){var p=P(r,c),a=mapa[p],cls="cell";
         if(!a)cls+=" empty"+(S.mov?" dest":"");else if(a.status==="Fora")cls+=" out";
         if(S.hl===p)cls+=" hl";if(S.mov&&a&&a.id===S.mov)cls+=" sel";
-        h+='<button class="'+cls+'" data-pos="'+p+'"'+(a?' style="--t:'+esc(corTipo(a.type))+'" aria-label="'+esc(p+": "+a.name)+'"':' aria-label="'+p+' livre"')+'>'+(a?'<i class="cap"></i><span>'+esc(curto(a.name))+'</span>':'<span>'+p+'</span>')+'</button>'}}
+        h+='<button class="'+cls+'" data-pos="'+p+'"'+(a?' style="--t:'+esc(corTipo(a.type))+';--tc:'+tinta(corTipo(a.type))+'" aria-label="'+esc(p+": "+a.name)+'"':' aria-label="'+p+' livre"')+'>'+(a?'<i class="cap"></i><span>'+esc(curto(a.name))+'</span>':'<span>'+p+'</span>')+'</button>'}}
     h+='</div></div><p class="muted" style="font-size:14px">Toca num tubo para ver a ficha, ou numa posição livre para juntar um tubo.</p>';
   }
   $("#main").innerHTML=h;
@@ -917,6 +917,8 @@ function texTxt(linhas,W,H,fundo,cor,tam){
   var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
 function rotulo(linhas,larg){var tx=texTxt(linhas,512,160,"rgba(255,255,255,.92)","#13202a",64);var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(larg,larg*160/512,1);sp.renderOrder=5;return sp}
 function pick(o,d){o.userData.pick=d;T3.picks.push(o);return o}
+/* letra escura em cores claras e letra branca em cores escuras */
+function tinta(c){var m=/^#?([0-9a-f]{6})$/i.exec(String(c||""));if(!m)return "#ffffff";var n=parseInt(m[1],16),l=(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255;return l>.62?"#13202a":"#ffffff"}
 function hexN(c){return /^#[0-9a-f]{6}$/i.test(c||"")?c:"#1f5a85"}
 
 /* medidas reais (metros) de uma caixa */
@@ -925,9 +927,10 @@ function dimsCx(cx){var r=recDe(cx),p=r[4]/1000;return {r:nR(cx),c:nC(cx),p:p,w:
 /* caixa pequena (dentro da arca), com o nome na frente */
 function caixaPeq(cx){
   var dm=dimsCx(cx),cor=hexN(cx.color);
-  var lado=mat(cor),topo=mat(new THREE.Color(cor).multiplyScalar(.85));
-  var frente=new THREE.MeshStandardMaterial({map:texTxt([cx.name||cx.id],256,Math.max(64,Math.round(256*dm.h/dm.w)),cor,"#ffffff",Math.max(22,Math.round(110*dm.h/dm.w))),roughness:.6});
-  var m=new THREE.Mesh(new THREE.BoxGeometry(dm.w,dm.h,dm.d),[lado,lado,topo,lado,frente,lado]);
+  var lado=mat(new THREE.Color(cor).multiplyScalar(.85));
+  /* a mesma legenda da tampa da caixa grande, em cima, para não mudar de sítio depois da animação */
+  var topo=new THREE.MeshStandardMaterial({map:texLegenda(cx,dm),roughness:.6});
+  var m=new THREE.Mesh(new THREE.BoxGeometry(dm.w,dm.h,dm.d),[lado,lado,topo,lado,lado,lado]);
   return pick(m,{t:"box",id:cx.id,eq:cx.eq});
 }
 /* arruma caixas numa área (largura × profundidade), da frente para trás, e empilha quando enche */
@@ -1015,6 +1018,7 @@ function modeloEq(e){var g=new THREE.Group();g.userData.eq=e.id;
   return g}
 
 /* caixa grande, aberta, com os tubos */
+function texLegenda(cx,dm){var cor=hexN(cx.color);return texTxt([cx.name||cx.id,caminho(cx)],512,Math.round(512*dm.d/dm.w),cor,tinta(cor),Math.round(60*Math.min(1.4,dm.d/dm.w+.4)))}
 function caixaGrande(cx){
   var dm=dimsCx(cx),cor=hexN(cx.color),g=new THREE.Group(),p=dm.p,par=.004;
   var mc=mat(cor),fundoTx=fundoCaixa(cx,dm);
@@ -1023,7 +1027,7 @@ function caixaGrande(cx){
   [[0,dm.d/2,dm.w,par],[0,-dm.d/2,dm.w,par],[dm.w/2,0,par,dm.d],[-dm.w/2,0,par,dm.d]].forEach(function(q){var pa=bloco(q[2],hw,q[3],mc);pa.position.set(q[0],hw/2,q[1]);g.add(pa)});
   /* tampa presa atrás */
   var piv=new THREE.Group();piv.position.set(0,hw,-dm.d/2);g.add(piv);
-  var lt=texTxt([cx.name||cx.id,caminho(cx)],512,Math.round(512*dm.d/dm.w),cor,"#ffffff",Math.round(60*Math.min(1.4,dm.d/dm.w+.4)));
+  var lt=texLegenda(cx,dm);
   var ltm=new THREE.MeshStandardMaterial({map:lt,roughness:.6}),lc=mat(new THREE.Color(cor).multiplyScalar(.85));
   var tam=pick(new THREE.Mesh(new THREE.BoxGeometry(dm.w+.004,.004,dm.d+.004),[lc,lc,ltm,lc,lc,lc]),{t:"tampa",id:cx.id});tam.position.set(0,.002,dm.d/2);piv.add(tam);
   if(dm.forma==="poco"){tam.material=[0,1,2,3,4,5].map(function(){return new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.25,roughness:.1})})}
@@ -1059,7 +1063,7 @@ function tubo3D(a,dm){
 var capCache={};
 function texCap(a,cor){var k=cor+"|"+curto(a.name);if(capCache[k])return capCache[k];
   var cv=document.createElement("canvas");cv.width=cv.height=128;var g=cv.getContext("2d");g.fillStyle=cor;g.fillRect(0,0,128,128);
-  g.fillStyle="#fff";g.font="bold 46px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(curto(a.name),64,66);
+  g.fillStyle=tinta(cor);g.font="bold 46px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(curto(a.name),64,66);
   var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;capCache[k]=t;return t}
 
 /* montar a cena. Compara com o que estava aberto antes, para só animar o que muda:
