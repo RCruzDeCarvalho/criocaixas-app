@@ -29,10 +29,10 @@ const AM_COLS = [
   ['id', 'ID'], ['box', 'Caixa'], ['pos', 'Posição'], ['name', 'Nome'], ['type', 'Tipo'], ['origin', 'Origem'],
   ['conc', 'Concentração'], ['unit', 'Unidade'], ['medium', 'Solvente ou meio'], ['vol', 'Volume'],
   ['date', 'Congelado em'], ['exp', 'Validade'], ['project', 'Projecto'], ['notes', 'Notas'],
-  ['status', 'Estado'], ['outAt', 'Retirado em'], ['updatedAt', 'Actualizado em'], ['vessel', 'Recipiente'], ['mtime', 'Modificado (ms)']
+  ['status', 'Estado'], ['outAt', 'Retirado em'], ['updatedAt', 'Actualizado em'], ['vessel', 'Recipiente'], ['mtime', 'Modificado (ms)'], ['exp', 'Experiência']
 ];
 const AM_EDITAVEIS = ['box', 'pos', 'name', 'type', 'origin', 'conc', 'unit', 'medium', 'vol', 'date', 'exp',
-  'project', 'notes', 'status', 'outAt', 'vessel'];
+  'project', 'notes', 'status', 'outAt', 'vessel', 'exp'];
 const EX_COLS = [
   ['id', 'ID'], ['name', 'Nome'], ['start', 'Início'], ['dias', 'Dias'], ['status', 'Estado'], ['volume', 'Volume'],
   ['notes', 'Notas'], ['frascos', 'Frascos (JSON)'], ['layouts', 'Disposições (JSON)'], ['cond', 'Condições (JSON)'],

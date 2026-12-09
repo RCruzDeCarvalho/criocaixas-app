@@ -199,6 +199,12 @@ tr.isout td.p{color:var(--warn)}
 .tq{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
 .btnlink{display:inline-flex;align-items:center;min-height:40px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600}
 .grp{flex-wrap:nowrap;margin-top:6px}
+.expbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.expbar .lig{color:var(--accent);font-weight:700;margin-left:2px}
+.explig{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border-radius:10px;background:var(--accent-soft)}
+.cell.dim{opacity:.22}
+.chk{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin:0}
 .xfecha{position:sticky;top:0;float:right;z-index:3;width:42px;height:42px;min-height:0;padding:0;margin:-4px -4px 0 8px;border-radius:50%;border:none;background:var(--surface2);color:var(--ink);font-size:18px;line-height:1}
 .sheet h3{margin:0 0 2px;font-size:20px;display:flex;align-items:center;gap:8px}
 .sheet h3 .dot{width:16px;height:16px;border-radius:50%;background:var(--t);flex:none}
@@ -284,7 +290,7 @@ dl.ficha dd{margin:0;word-break:break-word}
 <input type="file" id="fScan" accept="image/*" capture="environment" hidden>
 
 <script>
-var VERSAO="1.8";
+var VERSAO="offline 2026-12-09";
 var S={pin:"",d:null,v:{n:"home"},mode:"grid",mov:null,q:"",fT:"",incl:false,edit:{},hl:null,abrirCaixa:null};
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
@@ -391,7 +397,7 @@ $("#gPin").onkeydown=$("#gPin2").onkeydown=function(e){if(e.key==="Enter")$("#gO
 function sair(){guardaLS("cc-pin",null);S.pin="";S.d=null;fecharFolha();$("#app").hidden=true;mostraGate()}
 function arrancar(d){S.d=d;$("#gate").hidden=true;$("#app").hidden=false;
   if(S.abrirCaixa){var c=S.abrirCaixa;S.abrirCaixa=null;if(cxDe(c)){ir({n:"box",id:c});return}toast("Não encontrei a caixa "+c+".")}
-  render()}
+  S.v={n:"3d"};render()}
 function upd(d){S.d=d;render()}
 
 /* ---------- navegação ---------- */
@@ -471,6 +477,14 @@ function vBox(){
     h+='<div class="banner"><span>A mudar <b>'+esc(am.name)+'</b>'+(am.box===cx.id?' ('+esc(am.pos)+')':' de '+esc((cxDe(am.box)||{}).name||"")+' '+esc(am.pos))+'. Toca numa posição livre.</span><select id="movCx"><option value="">Ir para outra caixa…</option>'+S.d.caixas.filter(function(c){return c.id!==cx.id}).map(function(c){return '<option value="'+esc(c.id)+'">'+esc((c.name||c.id)+" · "+caminho(c))+'</option>'}).join("")+'</select><button id="movNo">Cancelar</button></div>'}else S.mov=null}
   var tipos={};tub.forEach(function(a){tipos[a.type||"Sem tipo"]=(tipos[a.type||"Sem tipo"]||0)+1});
   h+='<div class="legend">'+Object.keys(tipos).map(function(t){return '<span style="--c:'+esc(corTipo(t))+'"><i></i>'+esc(t)+' ('+tipos[t]+')</span>'}).join("")+'</div>';
+  /* experiências nesta caixa: tocar numa realça os seus tubos e mostra as outras caixas onde continua */
+  var exs={};tub.forEach(function(a){if(a.exp)exs[a.exp]=(exs[a.exp]||0)+1});
+  var ek=Object.keys(exs).sort();
+  if(ek.length){var sel=S.expSel&&exs[S.expSel]?S.expSel:"";
+    h+='<div class="expbar"><span class="muted" style="font-size:13px">Experiências</span>'+ek.map(function(x){var noutras={};ativos().forEach(function(a){if(a.exp===x&&a.box!==cx.id)noutras[a.box]=1});var no=Object.keys(noutras).length;
+      return '<button class="chip" data-exs="'+esc(x)+'" aria-pressed="'+(x===sel)+'">'+esc(x)+' · '+exs[x]+(no?' <span class="lig">🔗 +'+no+' caixa'+(no===1?'':'s')+'</span>':'')+'</button>'}).join("")+'</div>';
+    if(sel){var por={};ativos().forEach(function(a){if(a.exp===sel&&a.box!==cx.id)por[a.box]=(por[a.box]||0)+1});var ob=Object.keys(por);
+      h+='<div class="explig">'+(ob.length?'<span class="muted" style="font-size:13px">«'+esc(sel)+'» continua em</span>'+ob.map(function(b){var c2=cxDe(b);return '<button class="chip" data-go="box:'+esc(b)+'">'+esc((c2&&c2.name)||b)+' · '+por[b]+' tubo'+(por[b]===1?'':'s')+'</button>'}).join(""):'<span class="muted" style="font-size:13px">Todos os tubos de «'+esc(sel)+'» estão nesta caixa.</span>')+'</div>'}}
   if(S.mode==="table")h+=tabela(cx,mapa);
   else{
     h+='<div class="boxwrap" style="--c:'+esc(cx.color||"#1f5a85")+'"><div class="grid" style="--n:'+nC(cx)+'"><span></span>';
@@ -478,7 +492,7 @@ function vBox(){
     for(var r=0;r<nR(cx);r++){h+='<span class="gh">'+String.fromCharCode(65+r)+'</span>';
       for(c=0;c<nC(cx);c++){var p=P(r,c),a=mapa[p],cls="cell";
         if(!a)cls+=" empty"+(S.mov?" dest":"");else if(a.status==="Fora")cls+=" out";
-        if(S.hl===p)cls+=" hl";if(S.mov&&a&&a.id===S.mov)cls+=" sel";
+        if(S.hl===p)cls+=" hl";if(S.mov&&a&&a.id===S.mov)cls+=" sel";if(a&&S.expSel&&exs[S.expSel]&&a.exp!==S.expSel)cls+=" dim";
         h+='<button class="'+cls+'" data-pos="'+p+'"'+(a?' style="--t:'+esc(corTipo(a.type))+';--tc:'+tinta(corTipo(a.type))+'" aria-label="'+esc(p+": "+a.name)+'"':' aria-label="'+p+' livre"')+'>'+(a?'<i class="cap"></i><span>'+esc(curto(a.name))+'</span>':'<span>'+p+'</span>')+'</button>'}}
     h+='</div></div><p class="muted" style="font-size:14px">Toca num tubo para ver a ficha, ou numa posição livre para juntar um tubo.</p>';
   }
@@ -486,6 +500,7 @@ function vBox(){
   ligarCrumbs();
   $$("[data-mode]").forEach(function(b){b.onclick=function(){function muda(){if(b.dataset.mode==="grid")S.edit={};S.mode=b.dataset.mode;render()}if(S.mode==="table"&&b.dataset.mode==="grid"&&temEdicoes()){pergunta("Há alterações por guardar na tabela. Mudar mesmo assim?","Mudar sem guardar",true).then(function(ok){if(ok)muda()});return}muda()}});
   $("#bSerie").onclick=function(){formSerie(cx)};
+  $$("[data-exs]").forEach(function(b){b.onclick=function(){S.expSel=S.expSel===b.dataset.exs?"":b.dataset.exs;render()}});
   $("#bEtq").onclick=function(){folhaEtiqueta([cx])};
   $("#bCxEd").onclick=function(){formCx(cx)};
   $("#bCx3").onclick=function(){ir({n:"3d",eq:cx.eq,box:cx.id})};
@@ -501,13 +516,13 @@ function vBox(){
 }
 
 /* ---------- tabela com sugestões em série ---------- */
-var TCOLS=[["name","Nome"],["type","Tipo"],["origin","Origem"],["conc","Conc."],["unit","Unid."],["medium","Solvente/meio"],["date","Congelado"],["project","Projecto"],["vessel","Recipiente"],["notes","Notas"]];
+var TCOLS=[["name","Nome"],["type","Tipo"],["origin","Origem"],["conc","Conc."],["unit","Unid."],["medium","Solvente/meio"],["date","Congelado"],["project","Projecto"],["exp","Experiência"],["vessel","Recipiente"],["notes","Notas"]];
 function temEdicoes(){return Object.keys(S.edit).length>0}
 function valT(mapa,p,k){var e=S.edit[p];if(e&&k in e)return e[k];var a=mapa[p];return a?(a[k]||""):""}
 function tabela(cx,mapa){
   var ps=posicoes(cx),tipos=S.d.defs.tipos.map(function(t){return t.name});
   var h='<datalist id="dlU">'+S.d.defs.unidades.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlM">'+S.d.defs.meios.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlP">'+S.d.defs.projectos.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>';
-  h+=dlRec("dlR");
+  h+=dlRec("dlR")+dlExp("dlE");
   h+='<div class="tbl"><table><thead><tr><th>Pos.</th>'+TCOLS.map(function(c){return '<th>'+c[1]+'</th>'}).join("")+'</tr></thead><tbody>';
   var prev=null;
   ps.forEach(function(p){
@@ -519,7 +534,7 @@ function tabela(cx,mapa){
       if(k==="name"&&!nome&&prev){h+='<td><button class="sug" data-sug="'+p+'">+ '+esc(proxNome(prev))+'</button></td>';return}
       if(k==="type")h+='<td><select data-k="type" data-p="'+p+'"><option value=""></option>'+tipos.concat(v&&tipos.indexOf(v)<0?[v]:[]).map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join("")+'</select></td>';
       else if(k==="date")h+='<td><input type="date" data-k="date" data-p="'+p+'" value="'+esc(v)+'"></td>';
-      else h+='<td><input data-k="'+k+'" data-p="'+p+'" value="'+esc(v)+'"'+(k==="unit"?' list="dlU" class="w-s"':k==="conc"?' class="w-s" inputmode="decimal"':k==="medium"?' list="dlM"':k==="project"?' list="dlP"':k==="vessel"?' list="dlR"':'')+'></td>'});
+      else h+='<td><input data-k="'+k+'" data-p="'+p+'" value="'+esc(v)+'"'+(k==="unit"?' list="dlU" class="w-s"':k==="conc"?' class="w-s" inputmode="decimal"':k==="medium"?' list="dlM"':k==="project"?' list="dlP"':k==="vessel"?' list="dlR"':k==="exp"?' list="dlE"':'')+'></td>'});
     h+='</tr>';prev=nome||null;
   });
   return h+'</tbody></table></div><p class="muted" style="font-size:14px">Escreve directamente nas células. Numa linha vazia a seguir a um tubo aparece a sugestão do nome seguinte da série. Toca nela para copiar o resto da linha de cima. Também podes colar várias linhas do Excel de uma vez numa célula.</p><div class="tools"><button id="tCopia">Copiar tabela para o Excel</button></div>';
@@ -593,7 +608,7 @@ function vSearch(){
 function resultados(){
   var q=norm(S.q).trim(),pal=q.split(/\s+/).filter(Boolean);
   var base=S.d.amostras.filter(function(a){return (S.incl||a.status!=="Gasta")&&(!S.fT||a.type===S.fT)});
-  var r=base.filter(function(a){if(!pal.length)return !!S.fT;var cx=cxDe(a.box)||{};var t=norm([a.name,a.type,a.origin,a.project,a.notes,a.medium,a.conc,a.unit,a.pos,a.id,cx.name,cx.spot,nomeEq(cx.eq)].join(" "));return pal.every(function(w){return t.indexOf(w)>=0})});
+  var r=base.filter(function(a){if(!pal.length)return !!S.fT;var cx=cxDe(a.box)||{};var t=norm([a.name,a.type,a.origin,a.project,a.exp,a.notes,a.medium,a.conc,a.unit,a.pos,a.id,cx.name,cx.spot,nomeEq(cx.eq)].join(" "));return pal.every(function(w){return t.indexOf(w)>=0})});
   var cxs=pal.length?S.d.caixas.filter(function(c){var t=norm([c.name,c.id,c.spot,c.notes,nomeEq(c.eq)].join(" "));return pal.every(function(w){return t.indexOf(w)>=0})}):[];
   var h="";
   if(cxs.length)h+='<p class="muted" style="font-size:14px;margin:4px 0">Caixas</p><div class="list" style="margin-bottom:14px">'+cxs.slice(0,20).map(function(c){return '<button class="it" data-abrecx="'+esc(c.id)+'" style="--t:'+esc(c.color||"#1f5a85")+'"><span class="dot" style="border-radius:3px"></span><span class="sp"><b>'+esc(c.name||c.id)+'</b><small>'+esc(caminho(c))+' · '+tubosDe(c.id).length+'/'+nR(c)*nC(c)+'</small></span></button>'}).join("")+'</div>';
@@ -678,7 +693,7 @@ function fecharFolha(){$("#sheetHost").innerHTML="";document.removeEventListener
 /* ficha de um tubo */
 function ficha(a){
   var cx=cxDe(a.box);
-  var campos=[["Tipo",a.type],["Origem",a.origin],["Concentração",a.conc?(a.conc+" "+(a.unit||"")).trim():""],["Solvente ou meio",a.medium],["Recipiente",a.vessel],["Volume",a.vol],["Congelado em",fmtD(a.date)],["Validade",fmtD(a.exp)],["Projecto",a.project],["Notas",a.notes],["Retirado em",a.status==="Fora"||a.status==="Gasta"?a.outAt:""],["Código",a.id]];
+  var campos=[["Tipo",a.type],["Origem",a.origin],["Concentração",a.conc?(a.conc+" "+(a.unit||"")).trim():""],["Solvente ou meio",a.medium],["Recipiente",a.vessel],["Volume",a.vol],["Congelado em",fmtD(a.date)],["Validade",fmtD(a.exp)],["Experiência",a.exp],["Projecto",a.project],["Notas",a.notes],["Retirado em",a.status==="Fora"||a.status==="Gasta"?a.outAt:""],["Código",a.id]];
   var h='<h3 style="--t:'+esc(corTipo(a.type))+'"><span class="dot"></span>'+esc(a.name)+(a.status==="Fora"?'<span class="pill warn">Fora da caixa</span>':a.status==="Gasta"?'<span class="pill">Gasto</span>':'')+'</h3>';
   h+='<p class="sub">'+(cx?'<b class="mono">'+esc(a.pos)+'</b> · '+esc(cx.name||cx.id)+' · '+esc(caminho(cx)):'Sem caixa')+'</p>';
   h+='<dl class="ficha">'+campos.filter(function(c){return c[1]}).map(function(c){return '<dt>'+c[0]+'</dt><dd>'+esc(c[1])+'</dd>'}).join("")+'</dl>';
@@ -702,6 +717,8 @@ function estadoTubo(a,st,quando,txt){prog("A guardar…");
 /* formulário de um tubo */
 function opcoesTipo(v){var ts=S.d.defs.tipos.map(function(t){return t.name});if(v&&ts.indexOf(v)<0)ts.push(v);return ts.map(function(t){return '<option'+(t===v?' selected':'')+'>'+esc(t)+'</option>'}).join("")}
 function dlRec(id){return '<datalist id="'+id+'">'+(S.d.defs.recipientes||[]).map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>'}
+function nomesExp(){var m={};S.d.amostras.forEach(function(a){if(a.exp)m[a.exp]=1});exps().forEach(function(x){if(x.name)m[x.name]=1});return Object.keys(m).sort(function(a,b){return a.localeCompare(b,"pt",{numeric:true})})}
+function dlExp(id){return '<datalist id="'+id+'">'+nomesExp().map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>'}
 function livres(cx,exceto){var m={};tubosDe(cx.id).forEach(function(a){if(a.id!==exceto)m[String(a.pos).toUpperCase()]=1});return posicoes(cx).filter(function(p){return !m[p]})}
 function formTubo(a,pre){
   var o=a?Object.assign({},a):Object.assign({type:(S.d.defs.tipos[0]||{}).name||"",date:hojeISO(),status:""},pre||{});
@@ -715,12 +732,12 @@ function formTubo(a,pre){
   h+='<label>Recipiente<input id="tR" list="dlR2" value="'+esc(o.vessel!=null&&o.vessel!==""?o.vessel:(a?"":recDe(cx)[7]))+'"></label><label>Volume<input id="tV" value="'+esc(o.vol||"")+'" placeholder="ex.: 1,5 mL"></label>';
   h+='<label class="full">Solvente ou meio<input id="tM" list="dlM2" value="'+esc(o.medium||"")+'"></label>'+dlRec("dlR2");
   h+='<label>Congelado em<input id="tD" type="date" value="'+esc(o.date||"")+'"></label><label>Validade<input id="tE" type="date" value="'+esc(o.exp||"")+'"></label>';
-  h+='<label class="full">Projecto<input id="tJ" list="dlP2" value="'+esc(o.project||"")+'"></label>';
+  h+='<label>Projecto<input id="tJ" list="dlP2" value="'+esc(o.project||"")+'"></label><label>Experiência<input id="tEx" list="dlE2" value="'+esc(o.exp||"")+'" placeholder="liga caixas"></label>'+dlExp("dlE2");
   h+='<label class="full">Notas<textarea id="tX">'+esc(o.notes||"")+'</textarea></label></div>';
   h+='<datalist id="dlU2">'+S.d.defs.unidades.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlM2">'+S.d.defs.meios.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlP2">'+S.d.defs.projectos.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>';
   h+='<div class="acts"><button id="tNo">Cancelar</button><span class="sp"></span>'+(a?'':'<button id="tMais">Guardar e seguinte</button>')+'<button class="primary" id="tOk">Guardar</button></div>';
   folha(h,function(){
-    function ler(){return {id:a?a.id:undefined,box:cx.id,pos:$("#tP").value,name:$("#tN").value.trim(),type:$("#tT").value,origin:$("#tO").value.trim(),conc:$("#tC").value.trim(),unit:$("#tU").value.trim(),medium:$("#tM").value.trim(),vessel:$("#tR").value.trim(),vol:$("#tV").value.trim(),date:$("#tD").value,exp:$("#tE").value,project:$("#tJ").value.trim(),notes:$("#tX").value.trim(),status:o.status||""}}
+    function ler(){return {id:a?a.id:undefined,box:cx.id,pos:$("#tP").value,name:$("#tN").value.trim(),type:$("#tT").value,origin:$("#tO").value.trim(),conc:$("#tC").value.trim(),unit:$("#tU").value.trim(),medium:$("#tM").value.trim(),vessel:$("#tR").value.trim(),vol:$("#tV").value.trim(),date:$("#tD").value,exp:$("#tE").value,project:$("#tJ").value.trim(),exp:$("#tEx").value.trim(),notes:$("#tX").value.trim(),status:o.status||""}}
     function gravar(seguinte){var x=ler();if(!x.name){toast("Falta o nome.");$("#tN").focus();return}if(!x.id)delete x.id;
       prog("A guardar…");call("guardarAmostras",S.pin,[x]).then(function(d){prog("");S.hl=x.pos;upd(d);
         if(seguinte){var c2=cxDe(cx.id),lv=livres(c2),ord=posicoes(c2),i=ord.indexOf(x.pos),nx=null;for(var k=i+1;k<ord.length;k++)if(lv.indexOf(ord[k])>=0){nx=ord[k];break}
@@ -736,27 +753,32 @@ function formSerie(cx){
   var lv=livres(cx);if(!lv.length){toast("A caixa está cheia.");return}
   var h='<h3>'+ico("serie")+' Preencher em série</h3><p class="sub">Junta vários tubos de uma vez nas posições livres. O número no fim do nome vai subindo (01, 02, 03…).</p><div class="form">';
   h+='<label class="full">Primeiro nome<input id="sN" placeholder="ex.: SPE C3-01" autofocus></label>';
-  h+='<label>Começar em<select id="sP">'+lv.map(function(p){return '<option>'+p+'</option>'}).join("")+'</select></label><label>Quantos<input id="sQ" type="number" min="1" max="'+lv.length+'" value="'+Math.min(lv.length,nC(cx))+'"></label>';
+  h+='<label>Começar em<select id="sP">'+lv.map(function(p){return '<option>'+p+'</option>'}).join("")+'</select></label><label>Quantos<input id="sQ" type="number" min="1" max="500" value="'+Math.min(lv.length,nC(cx))+'"></label>';
+  h+='<label class="full">Experiência (liga as caixas com tubos da mesma experiência)<input id="sE" list="dlE3"></label>'+dlExp("dlE3");
   h+='<label class="full">Ordem<select id="sO"><option value="l">Por linhas (A1, A2, A3…)</option><option value="c">Por colunas (A1, B1, C1…)</option></select></label>';
   h+='<label>Tipo<select id="sT">'+opcoesTipo("")+'</select></label><label>Projecto<input id="sJ" list="dlP3"></label>';
   h+='<label class="full">Origem (campanha, estirpe, fornecedor)<input id="sOr"></label>';
   h+='<label>Concentração<input id="sC" inputmode="decimal"></label><label>Unidade<input id="sU" list="dlU3"></label>';
   h+='<label>Solvente ou meio<input id="sM" list="dlM3"></label><label>Congelado em<input id="sD" type="date" value="'+hojeISO()+'"></label>';
   h+='<label class="full">Recipiente<input id="sR" list="dlR3" value="'+esc(recDe(cx)[7])+'"></label>'+dlRec("dlR3");
-  h+='<p class="full muted" id="sPrev" style="margin:0;font-size:14px"></p></div>';
+  h+='<p class="full muted" id="sPrev" style="margin:0;font-size:14px"></p>';
+  var outras=S.d.caixas.filter(function(c){return c.id!==cx.id&&livres(c).length});
+  h+='<label class="full" id="sCL" hidden>Os que não couberem vão para<select id="sC2">'+outras.map(function(c){return '<option value="'+esc(c.id)+'">'+esc((c.name||c.id)+" · "+livres(c).length+" livres · "+caminho(c))+'</option>'}).join("")+'</select></label></div>';
   h+='<datalist id="dlU3">'+S.d.defs.unidades.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlM3">'+S.d.defs.meios.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist><datalist id="dlP3">'+S.d.defs.projectos.map(function(u){return '<option value="'+esc(u)+'">'}).join("")+'</datalist>';
   h+='<div class="acts"><button id="sNo">Cancelar</button><span class="sp"></span><button class="primary" id="sOk">Juntar</button></div>';
   folha(h,function(){
     function plano(){var ord=posicoes(cx,$("#sO").value==="c"),i=ord.indexOf($("#sP").value),q=Math.max(1,parseInt($("#sQ").value,10)||1),out=[],nome=$("#sN").value.trim(),k=0;
       for(var j=i;j<ord.length&&out.length<q;j++)if(lv.indexOf(ord[j])>=0){out.push({pos:ord[j],name:k===0?nome:proxNome(nome,k)});k++}return out}
-    function prev(){var p=plano(),n=$("#sN").value.trim();if(!n){$("#sPrev").textContent="";return}
-      var q=parseInt($("#sQ").value,10)||1;
-      $("#sPrev").textContent=p.length+" tubos: "+p[0].name+" ("+p[0].pos+")"+(p.length>1?" … "+p[p.length-1].name+" ("+p[p.length-1].pos+")":"")+(p.length<q?". Só há "+p.length+" posições livres a partir daí.":"")}
-    ["sN","sP","sQ","sO"].forEach(function(k){$("#"+k).oninput=$("#"+k).onchange=prev});
+    function resto(p){var q=Math.max(1,parseInt($("#sQ").value,10)||1),falta=q-p.length,out=[];if(falta<=0||!$("#sC2").value)return out;var c2=cxDe($("#sC2").value),l2=livres(c2),nome=$("#sN").value.trim();
+      for(var j=0;j<l2.length&&out.length<falta;j++)out.push({box:c2.id,pos:l2[j],name:proxNome(nome,p.length+out.length)});return out}
+    function prev(){var p=plano(),n=$("#sN").value.trim();var q=parseInt($("#sQ").value,10)||1;$("#sCL").hidden=!(p.length<q&&outras.length);if(!n){$("#sPrev").textContent="";return}
+      var r=resto(p),tot=p.length+r.length;
+      $("#sPrev").textContent=tot+" tubos: "+p[0].name+" ("+p[0].pos+")"+(tot>1?" … "+(r.length?r[r.length-1].name+" ("+(cxDe(r[0].box).name||r[0].box)+" "+r[r.length-1].pos+")":p[p.length-1].name+" ("+p[p.length-1].pos+")"):"")+(p.length<q&&!outras.length?". Só há "+p.length+" posições livres e nenhuma outra caixa com lugar.":p.length<q?". "+p.length+" nesta caixa e "+r.length+" na outra.":"")+(tot<q&&r.length?" Ainda faltam "+(q-tot)+".":"")}
+    ["sN","sP","sQ","sO","sC2"].forEach(function(k){if($("#"+k))$("#"+k).oninput=$("#"+k).onchange=prev});
     $("#sNo").onclick=fecharFolha;
     $("#sOk").onclick=function(){var n=$("#sN").value.trim();if(!n){toast("Falta o primeiro nome.");return}
-      var comum={box:cx.id,type:$("#sT").value,project:$("#sJ").value.trim(),origin:$("#sOr").value.trim(),conc:$("#sC").value.trim(),unit:$("#sU").value.trim(),medium:$("#sM").value.trim(),vessel:$("#sR").value.trim(),date:$("#sD").value,status:""};
-      var lista=plano().map(function(p){return Object.assign({},comum,p)});
+      var comum={box:cx.id,type:$("#sT").value,project:$("#sJ").value.trim(),exp:$("#sE").value.trim(),origin:$("#sOr").value.trim(),conc:$("#sC").value.trim(),unit:$("#sU").value.trim(),medium:$("#sM").value.trim(),vessel:$("#sR").value.trim(),date:$("#sD").value,status:""};
+      var pl=plano(),lista=pl.concat(resto(pl)).map(function(p){return Object.assign({},comum,p)});
       prog("A juntar "+lista.length+"…");
       call("guardarAmostras",S.pin,lista,lista.length+" tubos em série em "+(cx.name||cx.id)+": "+lista[0].name+" a "+lista[lista.length-1].name).then(function(d){prog("");fecharFolha();upd(d);toast(lista.length+" tubos juntados.")}).catch(erro)};
   });
@@ -923,7 +945,7 @@ function formExp(ex,passada){
   h+='<label>Primeiro dia<input id="xS" type="date" value="'+esc(o.start)+'"></label><label>Dias<input id="xD" type="number" min="2" max="14" value="'+esc(o.dias||"5")+'"></label>';
   h+='<p class="full muted" id="xSd" style="margin:-4px 0 0;font-size:13px"></p>';
   if(novo){
-    h+='<div class="full"><b style="font-size:15px">Frascos</b> <span class="muted" id="xCnt" style="font-size:13px"></span><div id="xG"></div><button type="button" class="link" id="xGm">+ Juntar outro tratamento</button></div>';
+    h+='<div class="full"><b style="font-size:15px">Frascos</b> <span class="muted" id="xCnt" style="font-size:13px"></span><div id="xG"></div><label class="chk" style="margin:8px 0 2px"><input type="checkbox" id="xVh" checked>Usar o volume do primeiro tratamento nos seguintes</label><button type="button" class="link" id="xGm">+ Juntar outro tratamento</button></div>';
   }
   h+='<details class="full"'+(novo?'':' open')+'><summary class="muted" style="cursor:pointer;font-size:14px">Condições nesta experiência</summary><div class="form" style="margin-top:8px"><label>Temperatura (°C)<input id="xcT" value="'+esc(c.temp||"")+'"></label><label>Humidade (%)<input id="xcH" value="'+esc(c.hum||"")+'"></label><label>Luz (µmol m⁻² s⁻¹)<input id="xcL" value="'+esc(c.luz||"")+'"></label><label>Fotoperíodo (h)<input id="xcF" value="'+esc(c.foto||"")+'"></label></div></details>';
   h+='<label class="full">Notas<textarea id="xX">'+esc(o.notes||"")+'</textarea></label></div>';
@@ -932,14 +954,14 @@ function formExp(ex,passada){
     function diaSem(){var v=$("#xS").value;$("#xSd").textContent=v?"Começa "+DIAS_S[dDe(v).getDay()]+(dDe(v).getDay()!==1?". Normalmente começam à 2.ª feira.":"."):""}
     $("#xS").oninput=diaSem;diaSem();
     var grupos=[];
-    function linhaG(g,i){return '<div class="row grp" data-g="'+i+'"><input placeholder="Tratamento (ex.: Controlo)" value="'+esc(g.trat)+'" data-k="trat" style="flex:2;min-width:120px"><input type="number" min="1" max="25" value="'+g.n+'" data-k="n" style="width:70px;flex:none" aria-label="Quantos frascos"><select data-k="vol" style="width:auto;flex:none" aria-label="Volume"><option value="100"'+(g.vol==="100"?" selected":"")+'>100 mL</option><option value="250"'+(g.vol==="250"?" selected":"")+'>250 mL</option><option value="x"'+(g.vol!=="100"&&g.vol!=="250"?" selected":"")+'>outro</option></select>'+(g.vol!=="100"&&g.vol!=="250"?'<input data-k="volx" value="'+esc(g.vol)+'" inputmode="decimal" style="width:70px;flex:none" placeholder="mL">':'')+'<button type="button" class="link" data-rmg aria-label="Tirar">✕</button></div>'}
+    function linhaG(g,i){return '<div class="row grp" data-g="'+i+'"><input placeholder="Tratamento (ex.: Controlo)" value="'+esc(g.trat)+'" data-k="trat" style="flex:2;min-width:120px"><input type="number" min="1" max="25" value="'+g.n+'" data-k="n" style="width:70px;flex:none" aria-label="Quantos frascos"><input type="number" min="1" step="any" data-k="vol" value="'+esc(g.vol)+'" style="width:84px;flex:none" aria-label="Volume em mL"><span class="muted" style="font-size:14px">mL</span><button type="button" class="link" data-rmg aria-label="Tirar">✕</button></div>'}
     function desenhaG(){if(!$("#xG"))return;$("#xG").innerHTML=grupos.map(linhaG).join("");var tot=grupos.reduce(function(s,g){return s+(parseInt(g.n,10)||0)},0);
       $("#xCnt").textContent=tot+" de "+MAX_FRASCOS+(tot>MAX_FRASCOS?" (demasiados)":"");
       $$("#xG [data-k]").forEach(function(i){i.oninput=i.onchange=function(){var g=grupos[+i.closest(".grp").dataset.g],k=i.dataset.k;
-        if(k==="vol"){g.vol=i.value==="x"?"":i.value;desenhaG();return}if(k==="volx"){g.vol=i.value;return}g[k]=i.value;if(k==="n")desenhaG()}});
+        g[k]=i.value;if(k==="vol"&&grupos.indexOf(g)===0&&$("#xVh").checked){grupos.forEach(function(o,j){if(j)o.vol=g.vol});$$("#xG [data-k=vol]").forEach(function(x,j){if(j)x.value=g.vol})}if(k==="n")desenhaG()}});
       $$("#xG [data-rmg]").forEach(function(b){b.onclick=function(){grupos.splice(+b.closest(".grp").dataset.g,1);desenhaG()}})}
-    if(novo){grupos.push({trat:"Controlo",n:"3",vol:"250"});desenhaG();
-      $("#xGm").onclick=function(){var v=grupos.length?grupos[0].vol:"250";grupos.push({trat:"",n:"3",vol:v});desenhaG();var ins=$$("#xG [data-k=trat]");ins[ins.length-1].focus()}}
+    if(novo){grupos.push({trat:"Controlo",n:"3",vol:"100"});desenhaG();
+      $("#xGm").onclick=function(){var v=grupos.length&&$("#xVh").checked?grupos[0].vol:"100";grupos.push({trat:"",n:"3",vol:v});desenhaG();var ins=$$("#xG [data-k=trat]");ins[ins.length-1].focus()}}
     $("#xNo").onclick=fecharFolha;
     if($("#xDel"))$("#xDel").onclick=function(){pergunta("Apagar a experiência «"+ex.name+"» de vez?","Apagar",true).then(function(ok){if(!ok)return;prog("A apagar…");call("apagarExperiencia",S.pin,ex.id).then(function(d){prog("");fecharFolha();S.v={n:"fito"};upd(d)}).catch(erro)})};
     $("#xOk").onclick=function(){
@@ -972,7 +994,7 @@ function formFrascos(ex){
       $$("#ffL [data-rm]").forEach(function(b){b.onclick=function(){fr.splice(+b.closest("tr").dataset.i,1);desenha()}})}
     desenha();
     $("#ffMais").onclick=function(){if(fr.length>=MAX_FRASCOS){toast("Já tem "+MAX_FRASCOS+" frascos.");return}var ult=fr[fr.length-1]||{},n=1;while(fr.some(function(f){return f.id==="F"+n}))n++;
-      fr.push({id:"F"+n,name:(ult.trat||"Frasco")+" "+(fr.filter(function(f){return f.trat===ult.trat}).length+1),trat:ult.trat||"",vol:(fr[0]&&fr[0].vol)||ex.volume||""});desenha()};
+      fr.push({id:"F"+n,name:(ult.trat||"Frasco")+" "+(fr.filter(function(f){return f.trat===ult.trat}).length+1),trat:ult.trat||"",vol:ex.volume||"100"});desenha()};
     $("#ffNo").onclick=fecharFolha;
     $("#ffOk").onclick=function(){if(fr.some(function(f){return !String(f.name).trim()})){toast("Há frascos sem nome.");return}
       var antes=exJ(ex,"frascos",[]).map(function(f){return f.id}).sort().join(),depois=fr.map(function(f){return f.id}).sort().join();
@@ -1458,11 +1480,11 @@ function fichaFrasco(ex,f,k){
 function formFrasco(ex,f,k){
   var fr=exJ(ex,"frascos",[]),trats=Object.keys(coresTrat(fr)).filter(function(t){return t!=="—"}),novo=!f,dI=fitoDia(ex);
   if(novo&&fr.length>=MAX_FRASCOS){toast("Já tem "+MAX_FRASCOS+" frascos.");return}
-  var o=f?Object.assign({},f):{trat:trats[0]||"",vol:ex.volume||(fr[0]&&fr[0].vol)||"250"};
+  var o=f?Object.assign({},f):{trat:trats[0]||"",vol:ex.volume||"100"};
   var h='<h3>'+(novo?'Frasco novo em '+posTxt(k):'Editar frasco')+'</h3><p class="sub">'+esc(ex.name)+'</p><div class="form" style="margin-top:6px">';
   h+='<label class="full">Tratamento<select id="fnT">'+trats.map(function(t){return '<option'+(t===o.trat?' selected':'')+'>'+esc(t)+'</option>'}).join("")+'<option value="__novo">Outro tratamento…</option></select></label>';
   h+='<label class="full" id="fnTnL"'+(trats.length?' hidden':'')+'>Nome do tratamento novo<input id="fnTn" placeholder="ex.: Mefedrona 50 µg/L"></label>';
-  h+='<label>Nome do frasco<input id="fnN" value="'+esc(o.name||"")+'"></label><label>Volume (mL)<input id="fnV" inputmode="decimal" value="'+esc(o.vol||"")+'"></label></div>';
+  h+='<label>Nome do frasco<input id="fnN" value="'+esc(o.name||"")+'"></label><label>Volume (mL)<input id="fnV" type="number" min="1" step="any" value="'+esc(o.vol||"")+'"></label><label class="full chk"><input type="checkbox" id="fnVh"'+(ex.volume?'':' checked')+'>Usar este volume nos frascos seguintes</label></div>';
   h+='<div class="acts"><button id="fnNo">Cancelar</button><span class="sp"></span><button class="primary" id="fnOk">'+(novo?'Pôr no Fitoclima':'Guardar')+'</button></div>';
   folha(h,function(){
     function tratAtual(){return $("#fnT").value==="__novo"?$("#fnTn").value.trim():$("#fnT").value}
@@ -1475,8 +1497,9 @@ function formFrasco(ex,f,k){
       if(novo){var n=1;while(fr.some(function(z){return z.id==="F"+n}))n++;var nf={id:"F"+n,name:nm,trat:t,vol:v};var frs=fr.concat([nf]);
         var hoje=L[dI]||[];while(hoje.length<=k)hoje.push(null);hoje[k]=nf.id;L[dI]=hoje;
         var tmp=Object.assign({},ex,{layouts:JSON.stringify(L)});L=geraLayouts(tmp,frs,dI+1);
-        x=Object.assign({},ex,{frascos:JSON.stringify(frs),layouts:JSON.stringify(L),volume:ex.volume||v});S.selTubo="f:"+nf.id}
+        x=Object.assign({},ex,{frascos:JSON.stringify(frs),layouts:JSON.stringify(L)});S.selTubo="f:"+nf.id}
       else x=Object.assign({},ex,{frascos:JSON.stringify(fr.map(function(z){return z.id===f.id?Object.assign({},z,{name:nm,trat:t,vol:v}):z}))});
+      if($("#fnVh").checked)x.volume=v;
       gravaExp(x,novo?"Frasco posto em "+posTxt(k):"Frasco guardado")};
   });
 }
@@ -1545,7 +1568,7 @@ function folhaCena(){
   var c=cenaCfg();
   var h='<h3>Cenário do 3D</h3><p class="sub">Fica guardado só neste aparelho.</p><div class="chips" id="cnL">'+CENAS.map(function(x){return '<button class="chip" data-cn="'+x[0]+'" aria-pressed="'+(c.cena===x[0])+'"><i style="--t:transparent;background:'+fundoCss({cena:x[0],fundo:c.fundo})+';width:14px;height:14px;border:1px solid var(--line)"></i>'+x[1]+'</button>'}).join("")+'</div>';
   h+='<div class="row" id="cnCores"'+(c.cena==="lisas"?'':' hidden')+'><label style="flex:1">Fundo<input type="color" id="cnF" value="'+esc(hexN(c.fundo))+'"></label><label style="flex:1">Chão<input type="color" id="cnC" value="'+esc(hexN(c.chao))+'"></label></div>';
-  h+='<label class="row" style="flex-direction:row;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:16px"><input type="checkbox" id="cnA" style="width:22px;height:22px"'+(c.aparelhos?' checked':'')+'>Mostrar outros aparelhos do laboratório</label>';
+  h+='<label class="chk" style="margin-top:12px"><input type="checkbox" id="cnA"'+(c.aparelhos?' checked':'')+'>Mostrar outros aparelhos do laboratório</label>';
   h+='<div class="acts"><span class="sp"></span><button class="primary" id="cnOk">Feito</button></div>';
   folha(h,function(){
     function aplica(){guardaCena(c);if(S.v.n==="3d"&&window.THREE&&T3.r&&$("#t3w"))mostra3D()}
