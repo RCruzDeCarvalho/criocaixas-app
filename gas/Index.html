@@ -170,6 +170,7 @@ tr.isout td.p{color:var(--warn)}
 .dlg p{margin:0;font-size:17px;line-height:1.45}
 .dlg b{display:block;margin-bottom:8px}
 .dlg .acts{margin-top:16px}
+.sheet>.acts.topo{position:sticky;top:-16px;z-index:3;background:var(--surface);margin:0 -16px 12px;padding:10px 16px;border-bottom:1px solid var(--line)}
 .xfecha{position:sticky;top:0;float:right;z-index:3;width:42px;height:42px;min-height:0;padding:0;margin:-4px -4px 0 8px;border-radius:50%;border:none;background:var(--surface2);color:var(--ink);font-size:18px;line-height:1}
 .sheet h3{margin:0 0 2px;font-size:20px;display:flex;align-items:center;gap:8px}
 .sheet h3 .dot{width:16px;height:16px;border-radius:50%;background:var(--t);flex:none}
@@ -621,6 +622,10 @@ function folha(html,ao){
   fecharFolha();
   var bg=document.createElement("div");bg.className="sheetbg";bg.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><button class="xfecha" type="button" aria-label="Fechar">✕</button>'+html+'</div>';
   bg.querySelector(".xfecha").onclick=fecharFolha;
+  /* nos formulários, os botões ficam em cima e acompanham o scroll (o ✕ sai, porque há Cancelar) */
+  var sh=bg.firstChild,ac=sh.querySelector(":scope > .acts");
+  if(ac&&sh.querySelector(".form")){ac.classList.add("topo");var ref=sh.querySelector(":scope > .form")||sh.querySelector(":scope > .sub")||null;
+    var h3=sh.querySelector(":scope > h3"),sub=sh.querySelector(":scope > .sub");sh.insertBefore(ac,(sub||h3)?(sub||h3).nextSibling:sh.firstChild.nextSibling);sh.querySelector(".xfecha").remove()}
   bg.onclick=function(e){if(e.target===bg)fecharFolha()};
   $("#sheetHost").appendChild(bg);
   document.addEventListener("keydown",escFolha);
@@ -771,7 +776,7 @@ function formCx(c,pre){
     $("#cOk").onclick=function(){var f=$("#cF").value,x=RECIP.filter(function(y){return y[0]===f})[0],r=f==="outro"?$("#cR").value:x[2],cc=f==="outro"?$("#cC").value:x[3];
       var x={id:c?c.id:undefined,name:$("#cN").value.trim(),eq:$("#cE").value,shelf:$("#cS").value,spot:$("#cL").value.trim(),rows:String(r),cols:String(cc),color:cor,notes:$("#cX").value.trim(),kind:f,rack:$("#cGv").hidden?"":$("#cG").value,slot:$("#cGv").hidden||!$("#cG").value?"":$("#cLg").value};
       if(!x.name){toast("Falta o nome.");return}if(!x.id)delete x.id;
-      prog("A guardar…");call("guardarCaixa",S.pin,x).then(function(d){prog("");fecharFolha();S.d=d;if(!c&&d.ultimo){S.mode="grid";ir({n:"box",id:d.ultimo})}else render()}).catch(erro)};
+      prog("A guardar…");call("guardarCaixa",S.pin,x).then(function(d){prog("");fecharFolha();S.d=d;if(!c&&d.ultimo&&S.v.n!=="3d"){S.mode="grid";ir({n:"box",id:d.ultimo})}else render()}).catch(erro)};
     if($("#cDel"))$("#cDel").onclick=function(){pergunta("Apagar a caixa «"+(c.name||c.id)+"»?","Apagar",true).then(function(ok){if(!ok)return;prog("A apagar…");call("apagarCaixa",S.pin,c.id).then(function(d){prog("");fecharFolha();S.v={n:"eq",id:c.eq};upd(d)}).catch(erro)})};
   });
 }
@@ -986,7 +991,7 @@ function modeloArmario(e,g){
     for(var r=1;r<=gv.n;r++){
       var rk=new THREE.Group(),z0=-t/2;rk.position.set(-Wi/2+(r-.5)*gw,yb,z0);g.add(rk);racks[r]=rk;var gk=s+"-"+r;rk.userData.key=gk;T3.racks[e.id+"|"+gk]=rk;
       var aco=mat("#9aa8b4",{metalness:.45,roughness:.4});
-      var fu=pick(bloco(gw-.008,.004,Di,aco),{t:"gav",eq:e.id,key:gk});fu.position.y=.002;rk.add(fu);
+      var fu=pick(bloco(gw-.008,.004,Di,aco),{t:"gavvazia",eq:e.id,key:gk,s:s,r:r});fu.position.y=.002;rk.add(fu);
       [-1,1].forEach(function(sx){var la=bloco(.003,rh*.55,Di,new THREE.MeshStandardMaterial({color:0x8a9aa8,metalness:.4,roughness:.4,transparent:true,opacity:.22,depthWrite:false}));la.position.set(sx*(gw/2-.006),rh*.275,0);rk.add(la)});
       var fr=bloco(gw-.008,.022,.005,new THREE.MeshStandardMaterial({map:texTxt(["G"+r],160,40,"#7d8c99","#ffffff",30),roughness:.5}));pick(fr,{t:"gav",eq:e.id,key:gk});fr.position.set(0,.011,Di/2);rk.add(fr);
       var pg=bloco(gw*.45,.008,.016,mat("#5f6e7a",{metalness:.5}));pg.position.set(0,.026,Di/2+.006);pick(pg,{t:"gav",eq:e.id,key:gk});rk.add(pg);
@@ -1185,11 +1190,17 @@ function toque3D(ev){
   var hits=ray.intersectObjects(vis,true),prim={};
   hits.forEach(function(h){var o=h.object,d=null;while(o&&!d){d=o.userData.pick;o=o.parent}if(d&&!prim[d.t])prim[d.t]={d:d,h:h}});
   /* o que está mais à mão ganha: tubos e tampa, depois caixas e gavetas, e só no fim a porta */
-  var ordem=S.v.box?["tubo","slot","tampa","porta"]:["box","gav","porta","eq"];
+  var ordem=S.v.box?["tubo","slot","tampa","porta"]:["box","gav","gavvazia","porta","eq"];
   for(var i=0;i<ordem.length;i++){var x=prim[ordem[i]];if(!x)continue;var d=x.d;
     if(d.t==="porta"){if(S.v.eq===d.id){ir({n:"3d"});return}ir({n:"3d",eq:d.id});return}
     if(d.t==="eq"){if(S.v.eq===d.id)continue;ir({n:"3d",eq:d.id});return}
     if(d.t==="tampa"){ir({n:"3d",eq:S.v.eq,gav:S.v.gav});return}
+    if(d.t==="gavvazia"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}
+      if(S.v.gav!==d.key){ir({n:"3d",eq:d.eq,gav:d.key});return}
+      var eqx=eqDe(d.eq),gv=gavDe(eqx),lug=lugaresPrat(eqx,d.s),livre="";
+      for(var hh=1;hh<=gv.h&&!livre;hh++)for(var dd=1;dd<=gv.d&&!livre;dd++)if(!lug._ocup[d.r+"|"+dd+"|"+hh])livre=dd+"-"+hh;
+      if(!livre){toast("Esta gaveta está cheia.");return}
+      formCx(null,{eq:d.eq,shelf:String(d.s),rack:String(d.r),slot:livre});return}
     if(d.t==="gav"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir(S.v.gav===d.key?{n:"3d",eq:d.eq}:{n:"3d",eq:d.eq,gav:d.key});return}
     if(d.t==="box"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}var gk=T3.gavDe[d.id];
       if(gk&&S.v.gav!==gk){ir({n:"3d",eq:d.eq,gav:gk});return}ir({n:"3d",eq:d.eq,gav:gk||"",box:d.id});return}
