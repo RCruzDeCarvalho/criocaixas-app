@@ -1383,7 +1383,7 @@ function montaCenario(tot){
    a decorrer ficam nos lugares da disposição de hoje (4 colunas; linhas A e B na prateleira de cima, etc.).
    Tocar num frasco levanta-o e abre a ficha; tocar num lugar vazio junta um frasco ali. */
 /* uma só prateleira: 4 colunas, linhas do fundo (A) para a frente */
-var FITO_Y=.62;
+var FITO_Y=.36;
 function fitoPos(k){var r=Math.floor(k/4),c=k%4;return r>6?null:{x:-.225+c*.15,z:-.255+r*.085,y:FITO_Y+.006}}
 function fitoDia(ex){var L=exJ(ex,"layouts",[]);return Math.max(0,Math.min(Math.max(0,L.length-1),diaHoje(ex)))}
 function fitoclima3D(R,x){
