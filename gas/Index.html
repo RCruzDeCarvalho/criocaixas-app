@@ -1081,7 +1081,7 @@ function voltarApp(){
     if(S.selTubo&&T3.tubos&&T3.tubos[S.selTubo]){baixaTubo();return true}
     if(v.box){ir({n:"3d",eq:v.eq,gav:v.gav});return true}
     if(v.gav){ir({n:"3d",eq:v.eq});return true}
-    if(v.eq){ir({n:"3d"});return true}
+    if(v.eq||v.fito){ir({n:"3d"});return true}
     return topoSair();
   }
   if(v.n==="fito"&&v.ex){ir({n:"fito"});return true}
@@ -1140,7 +1140,7 @@ function vTres(){
   $("#t3Cena").onclick=folhaCena;
   carrega3D().then(function(){if(!$("#t3w"))return;inic3D();mostra3D()}).catch(function(e){var l=$("#t3w .t3load");if(l)l.textContent=e.message});
 }
-function voltar3D(){if(S.v.box)ir({n:"3d",eq:S.v.eq,gav:S.v.gav});else if(S.v.gav)ir({n:"3d",eq:S.v.eq});else if(S.v.eq)ir({n:"3d"});else ir({n:"home"})}
+function voltar3D(){if(S.v.fito){ir({n:"3d"});return}if(S.v.box)ir({n:"3d",eq:S.v.eq,gav:S.v.gav});else if(S.v.gav)ir({n:"3d",eq:S.v.eq});else if(S.v.eq)ir({n:"3d"});else ir({n:"home"})}
 function inic3D(){
   if(!T3.r){
     T3.r=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -1379,27 +1379,88 @@ function montaCenario(tot){
   fitoclima3D(R,tot/2+1.0);
   return c;
 }
-/* Fitoclima (câmara de crescimento): aparece sempre, com os frascos da experiência a decorrer */
+/* Fitoclima (câmara de crescimento): aparece sempre. Tocar abre a porta; lá dentro, os frascos da experiência
+   a decorrer ficam nos lugares da disposição de hoje (4 colunas; linhas A e B na prateleira de cima, etc.).
+   Tocar num frasco levanta-o e abre a ficha; tocar num lugar vazio junta um frasco ali. */
+var FITO_PR=[1.35,1.05,.75,.45];
+function fitoPos(k){var r=Math.floor(k/4),c=k%4,sh=Math.floor(r/2);return sh>3?null:{x:-.225+c*.15,z:r%2?-.12:.12,y:FITO_PR[sh]+.005}}
+function fitoDia(ex){var L=exJ(ex,"layouts",[]);return Math.max(0,Math.min(Math.max(0,L.length-1),diaHoje(ex)))}
 function fitoclima3D(R,x){
   var branco=mat("#f2f4f5",{roughness:.5}),inox=mat("#cfd6db",{metalness:.6,roughness:.3});
   var vidro=new THREE.MeshStandardMaterial({color:0xdff1ff,transparent:true,opacity:.35,roughness:.05,metalness:.1,depthWrite:false});
-  /* Fitoclima (câmara de crescimento) à direita da bancada, com os frascos da experiência a decorrer */
-  var es=new THREE.Group();es.position.set(x,0,-.15);R.add(es);pick(es,{t:"fito"});
-  var fc=fito(),eb=bloco(.85,1.95,.72,branco);eb.position.y=.975;es.add(eb);
-  var ej=bloco(.66,1.25,.01,vidro);ej.position.set(0,1.0,.365);es.add(ej);
-  var moldura=bloco(.7,1.29,.008,mat("#c9d2d8"));moldura.position.set(0,1.0,.358);es.add(moldura);
-  var interior=bloco(.66,1.25,.005,mat("#e9f3e4",{emissive:new THREE.Color("#33402c"),roughness:.9}));interior.position.set(0,1.0,-.3);es.add(interior);
-  var prY=[.45,.75,1.05,1.35];
-  prY.forEach(function(y){var pr2=bloco(.64,.01,.6,inox);pr2.position.set(0,y,0);es.add(pr2);var lz=new THREE.Mesh(new THREE.PlaneGeometry(.6,.03),new THREE.MeshBasicMaterial({color:0xfff8dc}));lz.rotation.x=Math.PI/2;lz.position.set(0,y+.29,.1);es.add(lz)});
-  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,.362);es.add(ed);
-  var exA=exAtiva();
-  if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=Math.max(0,Math.min(lays.length-1,diaHoje(exA))),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs);
-    lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0];if(!f)return;var r=Math.floor(k/4),cI=k%4,sh=Math.floor(r/2);if(sh>3)return;
-      var x=-.225+cI*.15,z=r%2?-.12:.12,y=prY[sh]+.005;var big=(f.vol||exA.volume)>=200;
-      var er=new THREE.Mesh(new THREE.CylinderGeometry(big?.016:.013,big?.055:.044,big?.13:.1,18),vidro);er.position.set(x,y+(big?.065:.05),z);es.add(er);
-      var cu=new THREE.Mesh(new THREE.CylinderGeometry(big?.033:.027,big?.05:.04,big?.045:.035,18),mat(cor3[f.trat||"—"],{transparent:true,opacity:.85}));cu.position.set(x,y+(big?.025:.02),z);es.add(cu);
-      var ro=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.02,10),mat("#f2f4f5"));ro.position.set(x,y+(big?.14:.11),z);es.add(ro)})}
-  var re=rotulo(["Fitoclima",exA?exA.name:"sem experiência"],.62);re.position.set(0,2.18,0);es.add(re);
+  var es=new THREE.Group();es.position.set(x,0,-.15);R.add(es);T3.fito=es;
+  var fc=fito();
+  function p(m){pick(m,{t:"fito"});es.add(m);return m}
+  /* caixa aberta à frente: costas, lados, tecto e base */
+  var W=.85,H=1.95,D=.72,t=.04;
+  var b=p(bloco(W,H,t,branco));b.position.set(0,H/2,-D/2+t/2);
+  b=p(bloco(t,H,D,branco));b.position.set(-W/2+t/2,H/2,0);
+  b=p(bloco(t,H,D,branco));b.position.set(W/2-t/2,H/2,0);
+  b=p(bloco(W,.32,D,branco));b.position.set(0,1.79,0);
+  b=p(bloco(W,.3,D,branco));b.position.set(0,.15,0);
+  var interior=bloco(W-2*t,H-.62,.005,mat("#e9f3e4",{emissive:new THREE.Color("#2c3a26"),roughness:.9}));interior.position.set(0,.3+(H-.62)/2,-D/2+t+.004);es.add(interior);
+  FITO_PR.forEach(function(y){var pr2=bloco(W-2*t,.01,D-.08,inox);pr2.position.set(0,y,-.02);es.add(pr2);var lz=new THREE.Mesh(new THREE.PlaneGeometry(.6,.03),new THREE.MeshBasicMaterial({color:0xfff8dc}));lz.rotation.x=Math.PI/2;lz.position.set(0,y+.285,.05);es.add(lz)});
+  /* porta de vidro presa à esquerda */
+  var piv=new THREE.Group();piv.position.set(-W/2,0,D/2);es.add(piv);
+  var mold=bloco(W,1.33,.03,mat("#dfe5e8"));mold.position.set(W/2,.3+1.33/2,.015);pick(mold,{t:"fitoporta"});piv.add(mold);
+  var vj=bloco(W-.12,1.2,.012,vidro);vj.position.set(W/2,.3+1.33/2,.035);pick(vj,{t:"fitoporta"});piv.add(vj);
+  var pega=bloco(.025,.32,.03,mat("#8796a2",{metalness:.4}));pega.position.set(W-.07,1.0,.06);pick(pega,{t:"fitoporta"});piv.add(pega);
+  es.userData.abre=function(k){piv.rotation.y=-2.2*k};
+  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,D/2+.002);es.add(ed);
+  var exA=exAtiva(),aberto=!!S.v.fito;
+  if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=fitoDia(exA),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs),ocup={};
+    lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0],ps=fitoPos(k);if(!f||!ps)return;ocup[k]=1;
+      var bs=new THREE.Group();bs.position.set(ps.x,ps.y,ps.z);es.add(bs);var g=new THREE.Group();bs.add(g);pick(g,{t:"frasco",id:f.id,k:k});
+      var big=Number(f.vol||exA.volume)>=200,cor=cor3[f.trat||"—"];
+      var er=new THREE.Mesh(new THREE.CylinderGeometry(big?.016:.013,big?.055:.044,big?.13:.1,18),vidro);er.position.y=big?.065:.05;g.add(er);
+      var cu=new THREE.Mesh(new THREE.CylinderGeometry(big?.033:.027,big?.05:.04,big?.045:.035,18),mat(cor,{transparent:true,opacity:.85}));cu.position.y=big?.025:.02;g.add(cu);
+      var ro=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.02,10),mat("#f2f4f5"));ro.position.y=big?.14:.11;g.add(ro);
+      var et=new THREE.Mesh(new THREE.PlaneGeometry(.1,.035),new THREE.MeshBasicMaterial({map:texTxt([f.name],256,90,cor,tinta(cor),40),transparent:true}));et.position.set(0,big?.05:.04,big?.045:.036);et.rotation.x=-.25;g.add(et);
+      T3.tubos["f:"+f.id]=g;g.userData.sobe=.08;if(S.selTubo==="f:"+f.id)g.position.y=.08});
+    if(aberto)for(var k=0;k<Math.max(MAX_FRASCOS,lay.length);k++){if(ocup[k])continue;var ps=fitoPos(k);if(!ps)continue;
+      var an=new THREE.Mesh(new THREE.RingGeometry(.035,.045,24),new THREE.MeshBasicMaterial({color:0x8a98a4,side:THREE.DoubleSide}));an.rotation.x=-Math.PI/2;an.position.set(ps.x,ps.y+.007,ps.z);es.add(an);
+      var hit=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.12,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(ps.x,ps.y+.06,ps.z);pick(hit,{t:"fslot",k:k});es.add(hit)}
+  }else if(aberto)for(var k2=0;k2<MAX_FRASCOS;k2++){var ps2=fitoPos(k2);var h2=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.12,10),new THREE.MeshBasicMaterial({visible:false}));h2.position.set(ps2.x,ps2.y+.06,ps2.z);pick(h2,{t:"fslot",k:k2});es.add(h2)}
+  var re=rotulo(["Fitoclima",exA?exA.name:"sem experiência"],.62);re.position.set(0,2.18,0);es.add(re);es.userData.rot=re;
+}
+/* ficha de um frasco no Fitoclima */
+function fichaFrasco(ex,f,k){
+  var fr=exJ(ex,"frascos",[]),cores=coresTrat(fr),dI=fitoDia(ex),cor=cores[f.trat||"—"],d=dDe(ex.start,dI);
+  var h='<h3 style="--t:'+cor+'"><span class="dot"></span>'+esc(f.name)+'</h3><p class="sub"><b class="mono">'+posTxt(k)+'</b> · '+esc(DIAS_S[d.getDay()]+", "+dTxt(d))+' · '+esc(ex.name)+'</p>';
+  h+='<dl class="ficha"><dt>Tratamento</dt><dd>'+esc(f.trat||"—")+'</dd><dt>Volume</dt><dd>'+esc((f.vol||ex.volume||"—")+" mL")+'</dd></dl>';
+  h+='<div class="acts"><button class="primary" id="fqEd">'+ico("lapis")+' Editar</button><span class="sp"></span><button class="danger" id="fqDel">Tirar da experiência</button></div>';
+  folha(h,function(){
+    $("#fqEd").onclick=function(){formFrasco(ex,f,k)};
+    $("#fqDel").onclick=function(){pergunta("Tirar «"+f.name+"» da experiência? O lugar fica vazio a partir de hoje.","Tirar",true).then(function(ok){if(!ok)return;
+      var L=exJ(ex,"layouts",[]);for(var i=dI;i<L.length;i++)L[i]=(L[i]||[]).map(function(id){return id===f.id?null:id});
+      S.selTubo=null;gravaExp(Object.assign({},ex,{frascos:JSON.stringify(fr.filter(function(z){return z.id!==f.id})),layouts:JSON.stringify(L)}),"Frasco tirado")})};
+  });
+}
+/* juntar (ou editar) um frasco num lugar do Fitoclima, escolhendo o tratamento */
+function formFrasco(ex,f,k){
+  var fr=exJ(ex,"frascos",[]),trats=Object.keys(coresTrat(fr)).filter(function(t){return t!=="—"}),novo=!f,dI=fitoDia(ex);
+  if(novo&&fr.length>=MAX_FRASCOS){toast("Já tem "+MAX_FRASCOS+" frascos.");return}
+  var o=f?Object.assign({},f):{trat:trats[0]||"",vol:ex.volume||(fr[0]&&fr[0].vol)||"250"};
+  var h='<h3>'+(novo?'Frasco novo em '+posTxt(k):'Editar frasco')+'</h3><p class="sub">'+esc(ex.name)+'</p><div class="form" style="margin-top:6px">';
+  h+='<label class="full">Tratamento<select id="fnT">'+trats.map(function(t){return '<option'+(t===o.trat?' selected':'')+'>'+esc(t)+'</option>'}).join("")+'<option value="__novo">Outro tratamento…</option></select></label>';
+  h+='<label class="full" id="fnTnL"'+(trats.length?' hidden':'')+'>Nome do tratamento novo<input id="fnTn" placeholder="ex.: Mefedrona 50 µg/L"></label>';
+  h+='<label>Nome do frasco<input id="fnN" value="'+esc(o.name||"")+'"></label><label>Volume (mL)<input id="fnV" inputmode="decimal" value="'+esc(o.vol||"")+'"></label></div>';
+  h+='<div class="acts"><button id="fnNo">Cancelar</button><span class="sp"></span><button class="primary" id="fnOk">'+(novo?'Pôr no Fitoclima':'Guardar')+'</button></div>';
+  folha(h,function(){
+    function tratAtual(){return $("#fnT").value==="__novo"?$("#fnTn").value.trim():$("#fnT").value}
+    function sugere(){if(!novo)return;var t=tratAtual()||"Frasco",n=fr.filter(function(z){return z.trat===t}).length+1;$("#fnN").value=t+" "+n}
+    if(!trats.length)$("#fnT").value="__novo";
+    $("#fnT").onchange=function(){$("#fnTnL").hidden=this.value!=="__novo";sugere()};$("#fnTn").oninput=sugere;sugere();
+    $("#fnNo").onclick=fecharFolha;
+    $("#fnOk").onclick=function(){var t=tratAtual(),nm=$("#fnN").value.trim(),v=$("#fnV").value.trim();if(!t){toast("Falta o tratamento.");return}if(!nm){toast("Falta o nome.");return}
+      var L=exJ(ex,"layouts",[]),x;
+      if(novo){var n=1;while(fr.some(function(z){return z.id==="F"+n}))n++;var nf={id:"F"+n,name:nm,trat:t,vol:v};var frs=fr.concat([nf]);
+        var hoje=L[dI]||[];while(hoje.length<=k)hoje.push(null);hoje[k]=nf.id;L[dI]=hoje;
+        var tmp=Object.assign({},ex,{layouts:JSON.stringify(L)});L=geraLayouts(tmp,frs,dI+1);
+        x=Object.assign({},ex,{frascos:JSON.stringify(frs),layouts:JSON.stringify(L),volume:ex.volume||v});S.selTubo="f:"+nf.id}
+      else x=Object.assign({},ex,{frascos:JSON.stringify(fr.map(function(z){return z.id===f.id?Object.assign({},z,{name:nm,trat:t,vol:v}):z}))});
+      gravaExp(x,novo?"Frasco posto em "+posTxt(k):"Frasco guardado")};
+  });
 }
 /* aparelhos de laboratório só para compor a sala (ainda não fazem nada) */
 function aparelhos(R,tot,c,zp){
@@ -1480,20 +1541,20 @@ function folhaCena(){
 /* montar a cena. Compara com o que estava aberto antes, para só animar o que muda:
    abrir ou fechar a porta, puxar ou empurrar a gaveta, tirar ou guardar a caixa, abrir ou fechar a tampa. */
 function mostra3D(){
-  var novo={eq:S.v.eq||"",gav:S.v.gav||"",box:S.v.box||""};
+  var novo={eq:S.v.eq||"",gav:S.v.gav||"",box:S.v.box||"",fito:S.v.fito?"1":""};
   if(novo.box&&!novo.gav&&T3.gavPrev&&T3.gavPrev[novo.box])novo.gav=S.v.gav=T3.gavPrev[novo.box];
-  var ant=T3.ant||{eq:"",gav:"",box:""},chave=novo.eq+"|"+novo.gav+"|"+novo.box,ja=T3.key===chave;
+  var ant=T3.ant||{eq:"",gav:"",box:"",fito:""},chave=novo.eq+"|"+novo.gav+"|"+novo.box+"|"+novo.fito,ja=T3.key===chave;
   T3.key=chave;
   var cam0=T3.cam.position.clone(),alvo0=T3.ctl.target.clone();
   if(T3.root){T3.scene.remove(T3.root);libertar(T3.root)}capCache={};
-  T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.rack={};T3.racks={};T3.gavDe={};T3.eqs={};T3.anims=[];T3.tubos={};if(!S.v.box||S.v.box!==(T3.ant||{}).box)S.selTubo=null;
+  T3.root=new THREE.Group();T3.scene.add(T3.root);T3.picks=[];T3.cx={};T3.rack={};T3.racks={};T3.gavDe={};T3.eqs={};T3.anims=[];T3.tubos={};if(!(S.v.box&&S.v.box===(T3.ant||{}).box)&&!(S.v.fito&&(T3.ant||{}).fito))S.selTubo=null;
   var eqs=S.d.eqs.slice().sort(function(a,b){return (+a.order||99)-(+b.order||99)}),ms=eqs.map(modeloEq),tot=0;
   ms.forEach(function(m){tot+=m.userData.W+.55});tot-=.55;var x=-tot/2;
   ms.forEach(function(m,i){x+=m.userData.W/2;m.position.x=x;x+=m.userData.W/2+.55;T3.root.add(m);T3.eqs[eqs[i].id]=m;m.userData.abre(0)});
   T3.gavPrev=T3.gavDe;
   var cfgC=montaCenario(tot);
   /* caixa aberta directamente (QR, pesquisa, botão 3D): a gaveta dela também sai */
-  if(novo.box&&!novo.gav&&T3.gavDe[novo.box]){novo.gav=S.v.gav=T3.gavDe[novo.box];chave=novo.eq+"|"+novo.gav+"|"+novo.box;ja=T3.key===chave;T3.key=chave}
+  if(novo.box&&!novo.gav&&T3.gavDe[novo.box]){novo.gav=S.v.gav=T3.gavDe[novo.box];chave=novo.eq+"|"+novo.gav+"|"+novo.box+"|"+novo.fito;ja=T3.key===chave;T3.key=chave}
   T3.ant=novo;
   var crumbs='<button data-go3="">Arcas em 3D</button>',tempo=0;
   /* 1. o que fecha: caixa volta, gaveta entra, porta fecha */
@@ -1501,6 +1562,14 @@ function mostra3D(){
   if(ant.gav&&(ant.gav!==novo.gav||ant.eq!==novo.eq)&&!ja){var rkB=T3.racks[ant.eq+"|"+ant.gav];if(rkB){rkB.userData.sai(1);anima(420,function(k){rkB.userData.sai(1-k)},tempo);tempo+=420}}
   if(ant.eq&&ant.eq!==novo.eq&&T3.eqs[ant.eq]&&!ja){var me=T3.eqs[ant.eq];me.userData.abre(1);anima(600,function(k){me.userData.abre(1-k)},tempo);tempo+=600}
   /* 2. o que abre */
+  if(T3.fito){var FI=T3.fito;if(novo.fito){anima(650,function(k){FI.userData.abre(k)},tempo,ja||!!ant.fito);FI.userData.rot.visible=false}
+    else if(ant.fito&&!ja){FI.userData.abre(1);anima(600,function(k){FI.userData.abre(1-k)},tempo)}}
+  if(novo.fito&&T3.fito){var fp=T3.fito.position;$("#t3Grid").hidden=true;
+    enquadra(new THREE.Vector3(fp.x,1.0,fp.z+.05),new THREE.Vector3(.05,.3,1),1.05,1.55,ja);
+    $("#t3c").innerHTML='<button data-go3="">Arcas em 3D</button>›<span>Fitoclima</span>';
+    $("#t3tip").textContent=exAtiva()?"Toca num frasco para ver a ficha, ou num lugar vazio para pôr um frasco. Toca na porta para fechar.":"Não há experiência a decorrer. Toca num lugar para criar uma.";
+    if(ja){T3.cam.position.copy(cam0);T3.ctl.target.copy(alvo0)}
+    $$("[data-go3]").forEach(function(b){b.onclick=function(){ir({n:"3d"})}});return}
   var e=novo.eq&&T3.eqs[novo.eq],cx=novo.box&&cxDe(novo.box),t=tempo,dica;
   $("#t3Grid").hidden=!cx;
   if(!e){
@@ -1575,7 +1644,7 @@ function toque3D(ev){
   var hits=ray.intersectObjects(vis,true),prim={};
   hits.forEach(function(h){var o=h.object,d=null;while(o&&!d){d=o.userData.pick;o=o.parent}if(d&&!prim[d.t])prim[d.t]={d:d,h:h}});
   /* o que está mais à mão ganha: tubos e tampa, depois caixas e gavetas, e só no fim a porta */
-  var ordem=S.v.box?["tubo","slot","tampa","porta"]:["box","gav","gavvazia","porta","eq","fito"];
+  var ordem=S.v.fito?["frasco","fslot","fitoporta","fito"]:S.v.box?["tubo","slot","tampa","porta"]:["box","gav","gavvazia","porta","eq","fito","fitoporta"];
   for(var i=0;i<ordem.length;i++){var x=prim[ordem[i]];if(!x)continue;var d=x.d;
     if(d.t==="porta"){if(S.v.eq===d.id){ir({n:"3d"});return}ir({n:"3d",eq:d.id});return}
     if(d.t==="eq"){if(S.v.eq===d.id)continue;ir({n:"3d",eq:d.id});return}
@@ -1589,7 +1658,9 @@ function toque3D(ev){
     if(d.t==="gav"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir(S.v.gav===d.key?{n:"3d",eq:d.eq}:{n:"3d",eq:d.eq,gav:d.key});return}
     if(d.t==="box"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}var gk=T3.gavDe[d.id];
       if(gk&&S.v.gav!==gk){ir({n:"3d",eq:d.eq,gav:gk});return}ir({n:"3d",eq:d.eq,gav:gk||"",box:d.id});return}
-    if(d.t==="fito"){ir({n:"fito"});return}
+    if(d.t==="fito"||d.t==="fitoporta"){if(S.v.fito){if(d.t==="fitoporta"){ir({n:"3d"});return}continue}ir({n:"3d",fito:1});return}
+    if(d.t==="frasco"){var exF=exAtiva();if(!exF)return;var ff=exJ(exF,"frascos",[]).filter(function(z){return z.id===d.id})[0];if(!ff)return;escolheTubo("f:"+ff.id);fichaFrasco(exF,ff,d.k);return}
+    if(d.t==="fslot"){var exS=exAtiva();if(!exS){pergunta("Não há nenhuma experiência a decorrer. Criar uma agora?","Criar").then(function(ok){if(ok)formExp(null,false)});return}formFrasco(exS,null,d.k);return}
     if(d.t==="tubo"){var a=amDe(d.id);if(!a)return;escolheTubo(a.id);ficha(a);return}
     if(d.t==="slot"){var cx=cxDe(d.id),dm=dimsCx(cx),loc=x.h.object.worldToLocal(x.h.point.clone());
       var c=Math.floor((loc.x+dm.w/2-.006)/dm.p),r=Math.floor((loc.z+dm.d/2-.006)/dm.p);
