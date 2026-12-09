@@ -283,7 +283,7 @@
     el.setAttribute('aria-label', 'Estado da sincronização: ' + txt);
   }
   function mostrarEstado() {
-    const t = window.toast || alert;
+    const t = window.toast || (() => {});
     const quando = L.ultimaSync ? new Date(L.ultimaSync).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca';
     t((L.fila.length ? L.fila.length + ' alteração(ões) à espera de rede. ' : 'Tudo enviado para a folha. ') + 'Última sincronização: ' + quando + (L.erroSync && L.erroSync !== 'sem rede' ? '. ' + L.erroSync + '.' : '.'), 5000);
   }

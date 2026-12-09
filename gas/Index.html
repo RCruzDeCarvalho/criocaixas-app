@@ -165,6 +165,11 @@ tr.isout td.p{color:var(--warn)}
 @keyframes sobe{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media (min-width:700px){.sheetbg{align-items:center}.sheet{border-radius:16px}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.dlgbg{position:fixed;inset:0;z-index:50;background:rgba(5,15,22,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.dlg{background:var(--surface);border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.dlg p{margin:0;font-size:17px;line-height:1.45}
+.dlg b{display:block;margin-bottom:8px}
+.dlg .acts{margin-top:16px}
 .xfecha{position:sticky;top:0;float:right;z-index:3;width:42px;height:42px;min-height:0;padding:0;margin:-4px -4px 0 8px;border-radius:50%;border:none;background:var(--surface2);color:var(--ink);font-size:18px;line-height:1}
 .sheet h3{margin:0 0 2px;font-size:20px;display:flex;align-items:center;gap:8px}
 .sheet h3 .dot{width:16px;height:16px;border-radius:50%;background:var(--t);flex:none}
@@ -352,7 +357,7 @@ function upd(d){S.d=d;render()}
 
 /* ---------- navegação ---------- */
 $$("[data-nav]").forEach(function(b){b.onclick=function(){ir({n:b.dataset.nav})}});
-function ir(v){if(temEdicoes()&&!(v.n==="box"&&v.id===S.v.id)){if(!confirm("Há alterações na tabela por guardar. Sair sem guardar?"))return;S.edit={}}
+function ir(v){if(temEdicoes()&&!(v.n==="box"&&v.id===S.v.id)){pergunta("Há alterações na tabela por guardar. Sair sem guardar?","Sair sem guardar",true).then(function(ok){if(ok){S.edit={};ir(v)}});return}
   if(v.n==="3d"&&S.v.n!=="3d"){T3.ant=null;T3.key=""}
   S.v=v;if(v.n!=="box")S.edit={};S.hl=v.hl||null;window.scrollTo(0,0);render()}
 function render(){
@@ -440,7 +445,7 @@ function vBox(){
   }
   $("#main").innerHTML=h;
   ligarCrumbs();
-  $$("[data-mode]").forEach(function(b){b.onclick=function(){if(S.mode==="table"&&b.dataset.mode==="grid"&&temEdicoes()&&!confirm("Há alterações por guardar na tabela. Mudar mesmo assim?"))return;if(b.dataset.mode==="grid")S.edit={};S.mode=b.dataset.mode;render()}});
+  $$("[data-mode]").forEach(function(b){b.onclick=function(){function muda(){if(b.dataset.mode==="grid")S.edit={};S.mode=b.dataset.mode;render()}if(S.mode==="table"&&b.dataset.mode==="grid"&&temEdicoes()){pergunta("Há alterações por guardar na tabela. Mudar mesmo assim?","Mudar sem guardar",true).then(function(ok){if(ok)muda()});return}muda()}});
   $("#bSerie").onclick=function(){formSerie(cx)};
   $("#bEtq").onclick=function(){folhaEtiqueta([cx])};
   $("#bCxEd").onclick=function(){formCx(cx)};
@@ -507,7 +512,7 @@ function colar(cx,mapa,p0,k0,tx){
   var y=window.scrollY;render();window.scrollTo(0,y);toast(n+" linha"+(n===1?"":"s")+" coladas. Revê e carrega em Guardar.")}
 function copiarTabela(cx,mapa){
   var t=["Posição"].concat(TCOLS.map(function(c){return c[1]})).join("\t")+"\n"+posicoes(cx).filter(function(p){return mapa[p]}).map(function(p){var a=mapa[p];return [p].concat(TCOLS.map(function(c){return String(a[c[0]]||"").replace(/[\t\n]/g," ")})).join("\t")}).join("\n");
-  try{navigator.clipboard.writeText(t).then(function(){toast("Tabela copiada. Cola-a no Excel.")},function(){prompt("Copia a tabela:",t)})}catch(e){prompt("Copia a tabela:",t)}}
+  try{navigator.clipboard.writeText(t).then(function(){toast("Tabela copiada. Cola-a no Excel.")},function(){mostraTexto("Copia a tabela",t)})}catch(e){mostraTexto("Copia a tabela",t)}}
 function renderSave(){
   var host=$("#saveHost");
   if(S.v.n!=="box"||!temEdicoes()){host.innerHTML="";return}
@@ -596,6 +601,21 @@ function vDefs(){
 function linhaTipo(t){return '<div class="row"><input type="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#777777")+'" aria-label="Cor"><input type="text" value="'+esc(t.name)+'" placeholder="Nome do tipo"><button class="link" data-rmt aria-label="Tirar">Tirar</button></div>'}
 function ligarTipos(){$$("[data-rmt]").forEach(function(b){b.onclick=function(){b.closest(".row").remove()}})}
 
+/* ---------- avisos da própria app (sem as janelas do sistema, que mostram o endereço) ---------- */
+function pergunta(txt,sim,perigo){return new Promise(function(res){
+  var bg=document.createElement("div");bg.className="dlgbg";
+  bg.innerHTML='<div class="dlg" role="alertdialog" aria-modal="true"><p></p><div class="acts"><span class="sp"></span><button data-r="0">Cancelar</button><button data-r="1" class="'+(perigo?'danger':'primary')+'"></button></div></div>';
+  bg.querySelector("p").textContent=txt;bg.querySelector('[data-r="1"]').textContent=sim||"Sim";
+  function fim(v){document.removeEventListener("keydown",tecla,true);bg.remove();res(v)}
+  function tecla(e){if(e.key==="Escape"){e.stopPropagation();fim(false)}}
+  bg.onclick=function(e){if(e.target===bg)fim(false);var r=e.target.closest&&e.target.closest("[data-r]");if(r)fim(r.dataset.r==="1")};
+  document.addEventListener("keydown",tecla,true);document.body.appendChild(bg);bg.querySelector('[data-r="1"]').focus()})}
+function mostraTexto(titulo,t){
+  var bg=document.createElement("div");bg.className="dlgbg";
+  bg.innerHTML='<div class="dlg"><b></b><textarea readonly rows="5"></textarea><div class="acts"><span class="sp"></span><button class="primary">Fechar</button></div></div>';
+  bg.querySelector("b").textContent=titulo;var ta=bg.querySelector("textarea");ta.value=t;
+  bg.onclick=function(e){if(e.target===bg||e.target.tagName==="BUTTON")bg.remove()};document.body.appendChild(bg);ta.focus();ta.select()}
+
 /* ---------- folhas ---------- */
 function folha(html,ao){
   fecharFolha();
@@ -626,9 +646,9 @@ function ficha(a){
     if($("#fMov"))$("#fMov").onclick=function(){S.mov=a.id;S.mode="grid";fecharFolha();if(S.v.n==="box"&&S.v.id===a.box)render();else ir({n:"box",id:a.box});toast("Toca na posição livre de destino.")};
     if($("#fOut"))$("#fOut").onclick=function(){estadoTubo(a,"Fora",agoraTxt(),"Tirado da caixa: ")};
     if($("#fDev"))$("#fDev").onclick=function(){estadoTubo(a,"","","Voltou à caixa: ")};
-    if($("#fGasto"))$("#fGasto").onclick=function(){if(confirm("Marcar «"+a.name+"» como acabado? A posição "+a.pos+" fica livre e o tubo continua no histórico."))estadoTubo(a,"Gasta",agoraTxt(),"Acabou: ")};
+    if($("#fGasto"))$("#fGasto").onclick=function(){pergunta("Marcar «"+a.name+"» como acabado? A posição "+a.pos+" fica livre e o tubo continua no histórico.","Acabou").then(function(ok){if(ok)estadoTubo(a,"Gasta",agoraTxt(),"Acabou: ")})};
     if($("#fVolta"))$("#fVolta").onclick=function(){var m={};tubosDe(a.box).forEach(function(x){m[String(x.pos).toUpperCase()]=1});if(m[String(a.pos).toUpperCase()]){toast("A posição "+a.pos+" já está ocupada. Edita o tubo e escolhe outra.",4000);return}estadoTubo(a,"","","Voltou a uso: ")};
-    $("#fDel").onclick=function(){if(!confirm("Apagar «"+a.name+"» de vez? Se só acabou, usa antes «Acabou».")) return;prog("A apagar…");call("apagarAmostra",S.pin,a.id).then(function(d){prog("");fecharFolha();upd(d);toast("Apagado.")}).catch(erro)};
+    $("#fDel").onclick=function(){pergunta("Apagar «"+a.name+"» de vez? Se só acabou, usa antes «Acabou».","Apagar",true).then(function(ok){if(!ok)return;prog("A apagar…");call("apagarAmostra",S.pin,a.id).then(function(d){prog("");fecharFolha();upd(d);toast("Apagado.")}).catch(erro)})};
   });
 }
 function estadoTubo(a,st,quando,txt){prog("A guardar…");
@@ -715,7 +735,7 @@ function formEq(e){
     $("#eOk").onclick=function(){var x={id:e?e.id:undefined,name:$("#eN").value.trim(),kind:$("#eK").value,temp:$("#eT").value.trim(),shelves:$("#eS").value,place:$("#eL").value.trim(),notes:$("#eX").value.trim(),order:$("#eO").value,racks:$("#eR").value,rackD:$("#eRD").value,rackH:$("#eRH").value};
       if(!x.name){toast("Falta o nome.");return}if(!x.id)delete x.id;
       prog("A guardar…");call("guardarEquip",S.pin,x).then(function(d){prog("");fecharFolha();upd(d)}).catch(erro)};
-    if($("#eDel"))$("#eDel").onclick=function(){if(!confirm("Apagar «"+e.name+"»?"))return;prog("A apagar…");call("apagarEquip",S.pin,e.id).then(function(d){prog("");fecharFolha();S.v={n:"home"};upd(d)}).catch(erro)};
+    if($("#eDel"))$("#eDel").onclick=function(){pergunta("Apagar «"+e.name+"»?","Apagar",true).then(function(ok){if(!ok)return;prog("A apagar…");call("apagarEquip",S.pin,e.id).then(function(d){prog("");fecharFolha();S.v={n:"home"};upd(d)}).catch(erro)})};
   });
 }
 
@@ -752,7 +772,7 @@ function formCx(c,pre){
       var x={id:c?c.id:undefined,name:$("#cN").value.trim(),eq:$("#cE").value,shelf:$("#cS").value,spot:$("#cL").value.trim(),rows:String(r),cols:String(cc),color:cor,notes:$("#cX").value.trim(),kind:f,rack:$("#cGv").hidden?"":$("#cG").value,slot:$("#cGv").hidden||!$("#cG").value?"":$("#cLg").value};
       if(!x.name){toast("Falta o nome.");return}if(!x.id)delete x.id;
       prog("A guardar…");call("guardarCaixa",S.pin,x).then(function(d){prog("");fecharFolha();S.d=d;if(!c&&d.ultimo){S.mode="grid";ir({n:"box",id:d.ultimo})}else render()}).catch(erro)};
-    if($("#cDel"))$("#cDel").onclick=function(){if(!confirm("Apagar a caixa «"+(c.name||c.id)+"»?"))return;prog("A apagar…");call("apagarCaixa",S.pin,c.id).then(function(d){prog("");fecharFolha();S.v={n:"eq",id:c.eq};upd(d)}).catch(erro)};
+    if($("#cDel"))$("#cDel").onclick=function(){pergunta("Apagar a caixa «"+(c.name||c.id)+"»?","Apagar",true).then(function(ok){if(!ok)return;prog("A apagar…");call("apagarCaixa",S.pin,c.id).then(function(d){prog("");fecharFolha();S.v={n:"eq",id:c.eq};upd(d)}).catch(erro)})};
   });
 }
 
@@ -794,7 +814,7 @@ function folhaEtiqueta(cxs){
   folha(h,function(){
     $("#eNo").onclick=fecharFolha;
     $$("[data-pg]").forEach(function(b){b.onclick=function(){abrirImagem(pgs[+b.dataset.pg],"Etiquetas-Criocaixas"+(pgs.length>1?"-"+(+b.dataset.pg+1):"")+".png")}});
-    if($("#eCopy"))$("#eCopy").onclick=function(){var t=linkCaixa(cxs[0]);try{navigator.clipboard.writeText(t).then(function(){toast("Link copiado.")},function(){prompt("Copia o link:",t)})}catch(e){prompt("Copia o link:",t)}};
+    if($("#eCopy"))$("#eCopy").onclick=function(){var t=linkCaixa(cxs[0]);try{navigator.clipboard.writeText(t).then(function(){toast("Link copiado.")},function(){mostraTexto("Copia o link",t)})}catch(e){mostraTexto("Copia o link",t)}};
   });
 }
 function abrirImagem(u,nome){pedirTopo({type:"cc-open",url:u,name:nome}).then(function(r){if(!r||!r.ok)descarregar(u,nome)}).catch(function(){descarregar(u,nome)})}
@@ -802,6 +822,7 @@ function descarregar(u,nome){var a=document.createElement("a");a.href=u;a.downlo
 /* botão "voltar" do Android: a página de fora pergunta à app o que fazer.
    Fecha a ficha aberta, cancela a mudança de sítio ou sobe um nível. Na página inicial deixa sair. */
 function voltarApp(){
+  var dl=document.querySelectorAll(".dlgbg");if(dl.length){var c=dl[dl.length-1].querySelector('[data-r="0"]');if(c)c.click();else dl[dl.length-1].remove();return true}
   if($("#sheetHost").children.length){fecharFolha();if(S.v.n==="3d"&&S.selTubo)baixaTubo();return true}
   if(!S.d)return topoSair();
   if(S.mov){S.mov=null;render();return true}
