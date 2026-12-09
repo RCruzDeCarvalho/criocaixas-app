@@ -866,7 +866,7 @@ function vFito(){
   h+='<h2 class="pt" style="margin-top:22px">Arquivo</h2>';
   h+=arq.length?'<div class="list">'+arq.map(function(x){var fr=exJ(x,"frascos",[]);return '<button class="it" data-exa="'+esc(x.id)+'" style="--t:#3c8d4f"><span class="dot" style="border-radius:3px"></span><span class="sp"><b>'+esc(x.name)+'</b><small>'+esc(dTxt(dDe(x.start))+" a "+dTxt(dDe(x.start,nDias(x)-1))+" · "+fr.length+" frascos"+(x.volume?" · "+x.volume+" mL":""))+'</small></span>'+(x.pdf?'<span class="pill">PDF</span>':'')+'</button>'}).join("")+'</div>':'<p class="muted">Ainda não há experiências terminadas.</p>';
   $("#main").innerHTML=h;
-  $("#fcEd").onclick=formFito;
+  $("#fcEd").onclick=formFito;$(".cond").onclick=formFito;$(".cond").style.cursor="pointer";
   if($("#fcNova"))$("#fcNova").onclick=function(){formExp(null,false)};
   $("#fcPass").onclick=function(){formExp(null,true)};
   $$("[data-exa]").forEach(function(b){b.onclick=function(){ir({n:"fito",ex:b.dataset.exa})}});
@@ -1430,7 +1430,7 @@ function fitoclima3D(R,x){
   var vj=bloco(W-.12,1.2,.012,vidro);vj.position.set(W/2,.3+1.33/2,.035);pick(vj,{t:"fitoporta"});piv.add(vj);
   var pega=bloco(.025,.32,.03,mat("#8796a2",{metalness:.4}));pega.position.set(W-.07,1.0,.06);pick(pega,{t:"fitoporta"});piv.add(pega);
   es.userData.abre=function(k){piv.rotation.y=-2.2*k};
-  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,D/2+.002);es.add(ed);
+  var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,D/2+.002);pick(ed,{t:"fitovisor"});es.add(ed);
   var exA=exAtiva(),aberto=!!S.v.fito;
   if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=fitoDia(exA),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs),ocup={};
     lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0],ps=fitoPos(k);if(!f||!ps)return;ocup[k]=1;
@@ -1671,7 +1671,7 @@ function toque3D(ev){
   var hits=ray.intersectObjects(vis,true),prim={};
   hits.forEach(function(h){var o=h.object,d=null;while(o&&!d){d=o.userData.pick;o=o.parent}if(d&&!prim[d.t])prim[d.t]={d:d,h:h}});
   /* o que está mais à mão ganha: tubos e tampa, depois caixas e gavetas, e só no fim a porta */
-  var ordem=S.v.fito?["frasco","fslot","fitoporta","fito"]:S.v.box?["tubo","slot","tampa","porta"]:["box","gav","gavvazia","porta","eq","fito","fitoporta"];
+  var ordem=S.v.fito?["fitovisor","frasco","fslot","fitoporta","fito"]:S.v.box?["tubo","slot","tampa","porta"]:["box","gav","gavvazia","porta","eq","fitovisor","fito","fitoporta"];
   for(var i=0;i<ordem.length;i++){var x=prim[ordem[i]];if(!x)continue;var d=x.d;
     if(d.t==="porta"){if(S.v.eq===d.id){ir({n:"3d"});return}ir({n:"3d",eq:d.id});return}
     if(d.t==="eq"){if(S.v.eq===d.id)continue;ir({n:"3d",eq:d.id});return}
@@ -1685,6 +1685,7 @@ function toque3D(ev){
     if(d.t==="gav"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}ir(S.v.gav===d.key?{n:"3d",eq:d.eq}:{n:"3d",eq:d.eq,gav:d.key});return}
     if(d.t==="box"){if(S.v.eq!==d.eq){ir({n:"3d",eq:d.eq});return}var gk=T3.gavDe[d.id];
       if(gk&&S.v.gav!==gk){ir({n:"3d",eq:d.eq,gav:gk});return}ir({n:"3d",eq:d.eq,gav:gk||"",box:d.id});return}
+    if(d.t==="fitovisor"){formFito();return}
     if(d.t==="fito"||d.t==="fitoporta"){if(S.v.fito){if(d.t==="fitoporta"){ir({n:"3d"});return}continue}ir({n:"3d",fito:1});return}
     if(d.t==="frasco"){var exF=exAtiva();if(!exF)return;var ff=exJ(exF,"frascos",[]).filter(function(z){return z.id===d.id})[0];if(!ff)return;escolheTubo("f:"+ff.id);fichaFrasco(exF,ff,d.k);return}
     if(d.t==="fslot"){var exS=exAtiva();if(!exS){pergunta("Não há nenhuma experiência a decorrer. Criar uma agora?","Criar").then(function(ok){if(ok)formExp(null,false)});return}formFrasco(exS,null,d.k);return}
