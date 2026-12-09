@@ -1431,6 +1431,7 @@ function fitoclima3D(R,x){
   var pega=bloco(.025,.32,.03,mat("#8796a2",{metalness:.4}));pega.position.set(W-.07,1.0,.06);pick(pega,{t:"fitoporta"});piv.add(pega);
   es.userData.abre=function(k){piv.rotation.y=-2.2*k};
   var ed=new THREE.Mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshBasicMaterial({map:texTxt([(fc.temp||"—")+" °C · "+(fc.hum||"—")+" % · "+(fc.foto||"")],320,64,"#13202a","#9ff0c4",30)}));ed.position.set(0,1.8,D/2+.002);pick(ed,{t:"fitovisor"});es.add(ed);
+  var edHit=new THREE.Mesh(new THREE.BoxGeometry(.6,.2,.06),new THREE.MeshBasicMaterial({visible:false}));edHit.position.set(0,1.8,D/2+.02);pick(edHit,{t:"fitovisor"});es.add(edHit);
   var exA=exAtiva(),aberto=!!S.v.fito;
   if(exA){var frs=exJ(exA,"frascos",[]),lays=exJ(exA,"layouts",[]),dI=fitoDia(exA),lay=lays[dI]||frs.map(function(f){return f.id}),cor3=coresTrat(frs),ocup={};
     lay.forEach(function(id,k){var f=frs.filter(function(z){return z.id===id})[0],ps=fitoPos(k);if(!f||!ps)return;ocup[k]=1;
