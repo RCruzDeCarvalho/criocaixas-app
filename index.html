@@ -44,13 +44,23 @@
   window.ccVoltar = function () {
     const id = ++nVolta;
     const enviar = w => { try { w.postMessage({ type: 'cc-back', id }, '*'); } catch (_) {} try { for (let i = 0; i < w.frames.length; i++) enviar(w.frames[i]); } catch (_) {} };
-    const t = setTimeout(() => { if (window.CriocaixasAndroid && window.CriocaixasAndroid.sair) window.CriocaixasAndroid.sair(); }, 700);
+    // Sem resposta da app (ainda a carregar ou sem rede): só sai com dois toques seguidos.
+    const t = setTimeout(() => {
+      const agora = Date.now();
+      if (agora - (window.__ccUltimo || 0) < 2500) { if (window.CriocaixasAndroid && window.CriocaixasAndroid.sair) window.CriocaixasAndroid.sair(); }
+      else window.__ccUltimo = agora;
+    }, 900);
     window.__ccVolta = { id, t };
     if (app.contentWindow) enviar(app.contentWindow); else clearTimeout(t);
     return true;
   };
   addEventListener('message', e => {
     const d = e.data || {};
+    if (d.type === 'cc-sair') {
+      let h = ''; try { h = new URL(e.origin).hostname; } catch (_) {}
+      if (/\.googleusercontent\.com$/.test(h) && window.CriocaixasAndroid && window.CriocaixasAndroid.sair) window.CriocaixasAndroid.sair();
+      return;
+    }
     if (d.type !== 'cc-back-r' || !window.__ccVolta || d.id !== window.__ccVolta.id) return;
     let host = ''; try { host = new URL(e.origin).hostname; } catch (_) {}
     if (!/\.googleusercontent\.com$/.test(host)) return;

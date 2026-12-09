@@ -802,15 +802,30 @@ function descarregar(u,nome){var a=document.createElement("a");a.href=u;a.downlo
 /* botão "voltar" do Android: a página de fora pergunta à app o que fazer.
    Fecha a ficha aberta, cancela a mudança de sítio ou sobe um nível. Na página inicial deixa sair. */
 function voltarApp(){
-  if($("#sheetHost").children.length){fecharFolha();return true}
-  if(!S.d)return false;
+  if($("#sheetHost").children.length){fecharFolha();if(S.v.n==="3d"&&S.selTubo)baixaTubo();return true}
+  if(!S.d)return topoSair();
   if(S.mov){S.mov=null;render();return true}
   var v=S.v;
-  if(v.n==="3d"){if(v.eq)voltar3D();else ir({n:"home"});return true}
+  if(v.n==="3d"){
+    if(S.selTubo&&T3.tubos&&T3.tubos[S.selTubo]){baixaTubo();return true}
+    if(v.box){ir({n:"3d",eq:v.eq,gav:v.gav});return true}
+    if(v.gav){ir({n:"3d",eq:v.eq});return true}
+    if(v.eq){ir({n:"3d"});return true}
+    return topoSair();
+  }
   if(v.n==="box"){var c=cxDe(v.id);ir(c&&c.eq?{n:"eq",id:c.eq}:{n:"home"});return true}
   if(v.n!=="home"){ir({n:"home"});return true}
-  return false;
+  return topoSair();
 }
+/* no nível de cima só sai com dois toques seguidos em voltar, e mesmo assim pergunta */
+function topoSair(){var a=Date.now();
+  if(S.avisoSair&&a-S.avisoSair<2500){S.avisoSair=0;perguntaSair();return true}
+  S.avisoSair=a;toast("Carrega outra vez em voltar para sair da app.",2500);return true}
+function perguntaSair(){
+  folha('<h3>Sair do Criocaixas?</h3><p class="sub">Está tudo guardado na folha.</p><div class="acts"><span class="sp"></span><button id="sFica">Ficar</button><button class="primary" id="sSai">Sair</button></div>',function(){
+    $("#sFica").onclick=fecharFolha;
+    $("#sSai").onclick=function(){fecharFolha();try{window.top.postMessage({type:"cc-sair"},"https:\/\/rcruzdecarvalho.github.io")}catch(e){}}})}
+function baixaTubo(){var o=T3.tubos&&T3.tubos[S.selTubo];S.selTubo=null;if(o){var y0=o.position.y;anima(250,function(k){o.position.y=y0*(1-k)})}}
 addEventListener("message",function(e){var d=e.data||{};if(d.type!=="cc-back"||e.origin!=="https:\/\/rcruzdecarvalho.github.io")return;
   var ok=voltarApp();try{window.top.postMessage({type:"cc-back-r",id:d.id,ok:ok},"https:\/\/rcruzdecarvalho.github.io")}catch(x){}});
 var pedidos={},nPed=0;
@@ -1004,7 +1019,7 @@ function caixaGrande(cx){
   var dm=dimsCx(cx),cor=hexN(cx.color),g=new THREE.Group(),p=dm.p,par=.004;
   var mc=mat(cor),fundoTx=fundoCaixa(cx,dm);
   var fundo=pick(new THREE.Mesh(new THREE.BoxGeometry(dm.w,.003,dm.d),[mc,mc,new THREE.MeshStandardMaterial({map:fundoTx,roughness:.8}),mc,mc,mc]),{t:"slot",id:cx.id});fundo.position.y=.0015;g.add(fundo);
-  var hw=dm.h*.75;
+  var hw=dm.h+.002;
   [[0,dm.d/2,dm.w,par],[0,-dm.d/2,dm.w,par],[dm.w/2,0,par,dm.d],[-dm.w/2,0,par,dm.d]].forEach(function(q){var pa=bloco(q[2],hw,q[3],mc);pa.position.set(q[0],hw/2,q[1]);g.add(pa)});
   /* tampa presa atrás */
   var piv=new THREE.Group();piv.position.set(0,hw,-dm.d/2);g.add(piv);
